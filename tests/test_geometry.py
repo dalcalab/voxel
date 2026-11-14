@@ -6,7 +6,7 @@ from conftest import all_orientations, nontrivial_geometry
 
 
 @pytest.fixture
-def geometry() -> vx.AcquisitionGeometry:
+def geometry() -> vx.VolumeGeometry:
     """
     Anisotropic, rotated, and translated geometry with baseshape (10, 12, 14).
     """
@@ -16,7 +16,7 @@ def geometry() -> vx.AcquisitionGeometry:
 def test_default_geometry() -> None:
 
     # the default matrix centers the grid at the world origin
-    geometry = vx.AcquisitionGeometry((10, 12, 14))
+    geometry = vx.VolumeGeometry((10, 12, 14))
     assert torch.allclose(geometry.center, torch.zeros(3))
     assert geometry.baseshape == (10, 12, 14)
     assert torch.allclose(geometry.spacing, torch.ones(3))
@@ -27,12 +27,27 @@ def test_default_geometry() -> None:
         geometry[0, 0] = 2.0
 
 
-def test_cast_acquisition_geometry(small_volume) -> None:
-    assert vx.cast_acquisition_geometry(small_volume) is small_volume.geometry
+def test_cast_volume_geometry(small_volume) -> None:
+    assert vx.cast_volume_geometry(small_volume) is small_volume.geometry
     geometry = small_volume.geometry
-    assert vx.cast_acquisition_geometry(geometry) is geometry
+    assert vx.cast_volume_geometry(geometry) is geometry
     with pytest.raises(ValueError):
-        vx.cast_acquisition_geometry('not a geometry')
+        vx.cast_volume_geometry('not a geometry')
+
+
+def test_deprecated_acquisition_geometry(small_volume) -> None:
+
+    # the old name still builds a working geometry, but warns
+    with pytest.warns(FutureWarning):
+        geometry = vx.AcquisitionGeometry((10, 12, 14))
+    assert isinstance(geometry, vx.VolumeGeometry)
+    assert vx.Volume(torch.rand(10, 12, 14), geometry).geometry is geometry
+
+    # derived geometries are plain volume geometries
+    assert type(geometry.shift(1, 0, 0, 'world')) is vx.VolumeGeometry
+
+    with pytest.warns(FutureWarning):
+        assert vx.cast_acquisition_geometry(small_volume) is small_volume.geometry
 
 
 def test_spacing_decomposition(geometry) -> None:
@@ -56,7 +71,7 @@ def test_slice_direction(geometry) -> None:
     assert torch.allclose(geometry.spacing_ratio, torch.tensor(1.2 / 0.9), atol=1e-5)
 
     # an explicit direction overrides the heuristic and survives geometry ops
-    explicit = vx.AcquisitionGeometry(geometry.baseshape, geometry.tensor, slice_direction=0)
+    explicit = vx.VolumeGeometry(geometry.baseshape, geometry.tensor, slice_direction=0)
     assert explicit.slice_direction_is_explicit
     assert explicit.slice_direction == 0
     assert explicit.shift((2, 2, 2), 'voxel').slice_direction == 0

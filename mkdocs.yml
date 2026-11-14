@@ -54,7 +54,10 @@ nav:
       - Overview: reference/index.md
       - Classes:
           - Volume: reference/classes/volume.md
-          - AcquisitionGeometry: reference/classes/acquisition-geometry.md
+          - VolumeGeometry: reference/classes/volume-geometry.md
+          - Series: reference/classes/series.md
+          - SeriesGeometry: reference/classes/series-geometry.md
+          - SpatialImage: reference/classes/spatial-image.md
           - Orientation: reference/classes/orientation.md
           - AffineMatrix: reference/classes/affine-matrix.md
           - BoundingBox: reference/classes/bounding-box.md

@@ -1,6 +1,6 @@
 ::: voxel.cast_orientation
 
-::: voxel.cast_acquisition_geometry
+::: voxel.cast_volume_geometry
 
 ::: voxel.geometries_equal
 

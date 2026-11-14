@@ -17,6 +17,19 @@ def test_nifti_load_geometry(tmp_path) -> None:
     assert 'nii' in geom.reference
 
 
+def test_reference_propagation(tmp_path) -> None:
+    pytest.importorskip('nibabel')
+    path = str(tmp_path / 'vol.nii.gz')
+    vx.Volume(torch.rand(10, 12, 14), nontrivial_geometry()).save(path)
+    geom = vx.load_geometry(path)
+
+    # the header reference follows the geometry when only tensor properties change
+    assert geom.detach().to('cpu').reference == geom.reference
+
+    # but not when the geometry itself changes
+    assert not geom.shift(1, 0, 0, 'world').reference
+
+
 def test_nifti_load_geometry_real_file() -> None:
     pytest.importorskip('nibabel')
     path = str(DATA / 'brain-t1w.nii.gz')
@@ -130,3 +143,60 @@ def test_vector_field_saves_as_volume(tmp_path) -> None:
     loaded = vx.load_volume(path)
     assert torch.allclose(loaded.tensor, field.tensor)
     assert not isinstance(loaded, vx.VectorField)
+
+
+def test_series_nifti(tmp_path, multichannel_volume) -> None:
+    nib = pytest.importorskip('nibabel')
+
+    # unevenly spaced slices cannot be represented by a single affine
+    series = multichannel_volume.as_series(2)[:, [0, 1, 2, 5, 6, 9]]
+    path = tmp_path / 'image.series.nii.gz'
+    series.save(path)
+
+    loaded = vx.load_series(path)
+    assert torch.equal(loaded.tensor, series.tensor)
+    assert torch.equal(loaded.geometry.tensor, series.geometry.tensor)
+
+    # the geometry can be read from the header alone
+    geometry = vx.load_series_geometry(path)
+    assert geometry.baseshape == series.baseshape
+    assert torch.equal(geometry.tensor, series.geometry.tensor)
+
+    # other software sees an unoriented stack of slices
+    nii = nib.load(path)
+    assert nii.shape == (10, 12, 6, 3)
+    assert nii.header['qform_code'] == 0 and nii.header['sform_code'] == 0
+
+    # a series is never read as a volume, nor a volume as a series
+    with pytest.raises(ValueError):
+        vx.load_volume(path)
+    with pytest.raises(ValueError):
+        vx.load_geometry(path)
+    multichannel_volume.save(tmp_path / 'volume.nii.gz')
+    with pytest.raises(ValueError):
+        vx.load_series(tmp_path / 'volume.nii.gz', fmt='nifti')
+    with pytest.raises(ValueError):
+        vx.load_series_geometry(tmp_path / 'volume.nii.gz', fmt='nifti')
+
+    # the series extension is required
+    with pytest.raises(ValueError):
+        series.save(tmp_path / 'image.nii.gz')
+
+
+def test_series_nifti_labels(tmp_path, small_volume) -> None:
+    pytest.importorskip('nibabel')
+    labels = vx.LabelLookup({1: vx.Label('one', (1, 0, 0)), 2: vx.Label('two')})
+    series = (small_volume * 3).int().as_series(0)
+    series.labels = labels
+    series.save(tmp_path / 'labels.series.nii')
+
+    # a single-channel label series keeps its data type and lookup table
+    loaded = vx.load_series(tmp_path / 'labels.series.nii')
+    assert loaded.shape == series.shape
+    assert loaded.dtype == torch.int32
+    assert torch.equal(loaded.tensor, series.tensor)
+    assert loaded.labels == labels
+
+    # boolean data is stored as integers
+    (series > 0).save(tmp_path / 'mask.series.nii.gz')
+    assert torch.equal(vx.load_series(tmp_path / 'mask.series.nii.gz').tensor, (series > 0).tensor.to(torch.uint8))

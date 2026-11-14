@@ -35,7 +35,7 @@ def test_construction() -> None:
 
     # a geometry with a mismatched baseshape is rejected
     with pytest.raises(ValueError):
-        vx.Volume(torch.rand(10, 12, 14), vx.AcquisitionGeometry((8, 12, 14)))
+        vx.Volume(torch.rand(10, 12, 14), vx.VolumeGeometry((8, 12, 14)))
 
 
 def test_new_and_copy(small_volume) -> None:

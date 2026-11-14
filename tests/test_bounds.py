@@ -210,7 +210,7 @@ def test_fit_extent() -> None:
     # fitting also accepts a bounding box, mesh, or acquisition geometry
     other = vx.BoundingBox().fit_extent(vx.BoundingBox(extent=torch.tensor([2.0, 2, 2])))
     assert torch.allclose(other.extent, torch.full((3,), 2.0))
-    geometry = vx.AcquisitionGeometry((10, 12, 14))
+    geometry = vx.VolumeGeometry((10, 12, 14))
     fitted = vx.BoundingBox().fit_extent(geometry)
     assert box_contains(fitted, geometry.bounds().corner_points())
     meshed = vx.BoundingBox().fit_extent(vx.BoundingBox(extent=torch.tensor([2.0, 2, 2])).mesh())

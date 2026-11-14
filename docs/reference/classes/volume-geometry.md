@@ -1,0 +1,3 @@
+# VolumeGeometry
+
+::: voxel.VolumeGeometry

@@ -338,7 +338,7 @@ def projection(
     num = int(((far - near) / step - 1e-3).ceil().clamp(min=1))
     matrix = torch.eye(4, device=device)
     matrix[:3, :3] = torch.stack((forward * step, -up * pixel, right * pixel), dim=1)
-    target = vx.AcquisitionGeometry((num, res, res), matrix)
+    target = vx.VolumeGeometry((num, res, res), matrix)
     target = target.shift_to_point(center + forward * (near + far) / 2)
 
     # out-of-bounds and excluded samples take a fill value that is neutral to

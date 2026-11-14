@@ -28,14 +28,14 @@ def all_orientations() -> list:
     return orientations
 
 
-def nontrivial_geometry(baseshape: tuple = (10, 12, 14)) -> vx.AcquisitionGeometry:
+def nontrivial_geometry(baseshape: tuple = (10, 12, 14)) -> vx.VolumeGeometry:
     """
     An anisotropic, rotated, and translated acquisition geometry.
     """
     matrix = vx.affine.compose_affine(translation=(3, -2, 5),
                                       rotation=(10, 0, -5),
                                       scale=(1, 1.2, 0.8))
-    return vx.AcquisitionGeometry(baseshape, matrix)
+    return vx.VolumeGeometry(baseshape, matrix)
 
 
 @pytest.fixture(autouse=True)

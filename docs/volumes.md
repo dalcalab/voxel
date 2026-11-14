@@ -4,7 +4,7 @@ description: Load, resample, crop, and reorient 3D medical images (MRI, CT, NIfT
 
 # Volumes & Geometry
 
-A [`Volume`](reference/classes/volume.md) is the core representation of volumetric imaging data, such as MR and CT images. It pairs a multi-channel 3D image tensor with an [`AcquisitionGeometry`](reference/classes/acquisition-geometry.md) that anchors the voxel grid in world coordinates, the physical space of the scanner. As operations like resampling, reshaping, and cropping are applied to a volume, the geometry is updated in step, so the image always stays correctly placed in world space.
+A [`Volume`](reference/classes/volume.md) is the core representation of volumetric imaging data, such as MR and CT images. It pairs a multi-channel 3D image tensor with an [`VolumeGeometry`](reference/classes/volume-geometry.md) that anchors the voxel grid in world coordinates, the physical space of the scanner. As operations like resampling, reshaping, and cropping are applied to a volume, the geometry is updated in step, so the image always stays correctly placed in world space.
 
 ## The Volume object
 
@@ -38,7 +38,7 @@ Beyond geometry handling, volumes are duck-typed like torch tensors, supporting 
 
 ## Acquisition geometry
 
-Volumes carry an [`AcquisitionGeometry`](reference/classes/acquisition-geometry.md) that comprises, at its core, a 4×4 voxel-to-world [affine](transforms.md#affine-matrices) paired with the spatial grid shape it describes. From this it derives the physical layout of the acquisition.
+Volumes carry an [`VolumeGeometry`](reference/classes/volume-geometry.md) that comprises, at its core, a 4×4 voxel-to-world [affine](transforms.md#affine-matrices) paired with the spatial grid shape it describes. From this it derives the physical layout of the acquisition.
 
 ```python
 geom = vol.geometry

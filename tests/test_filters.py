@@ -9,7 +9,7 @@ def delta_volume(baseshape: tuple = (11, 13, 15)) -> vx.Volume:
     """
     Volume with a unit impulse at the grid center and a 1mm-isotropic geometry.
     """
-    volume = vx.AcquisitionGeometry(baseshape).zeros_like()
+    volume = vx.VolumeGeometry(baseshape).zeros_like()
     center = [s // 2 for s in baseshape]
     volume.tensor[0, center[0], center[1], center[2]] = 1
     return volume

@@ -162,7 +162,7 @@ def _decode(record: dict, array) -> vx.AnyTransform:
     The transform of a manifest record, reading its tensors by file name with `array`.
     """
     def geometry(record):
-        return vx.AcquisitionGeometry(record['shape'], vx.AffineMatrix(array(record['matrix'])))
+        return vx.VolumeGeometry(record['shape'], vx.AffineMatrix(array(record['matrix'])))
 
     kind = record['type']
     if kind == 'affine':

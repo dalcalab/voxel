@@ -9,7 +9,7 @@ import torch
 import voxel as vx
 
 
-class Volume:
+class Volume(vx.SpatialImage):
     """
     A multi-channel volumetric (3D) image with a world-space representation.
 
@@ -20,39 +20,26 @@ class Volume:
 
     def __init__(self,
         tensor: torch.Tensor,
-        geometry: vx.AcquisitionGeometry | vx.AffineMatrix | None = None,
+        geometry: vx.VolumeGeometry | vx.AffineMatrix | None = None,
         labels: vx.LabelLookup | None = None) -> None:
         """
         Args:
             tensor (Tensor): Image data tensor of shape $(C, W, H, D)$ or $(W, H, D)$.
-            geometry (AcquisitionGeometry or AffineMatrix, optional): Affine geometry
+            geometry (VolumeGeometry or AffineMatrix, optional): Affine geometry
                 or matrix representing the voxel-to-world coordinate transform. If
                 None, it defaults to a shifted identity in which the image volume
                 is centered at the world origin.
             labels (LabelLookup, optional): A lookup table annotating the integer
                 values of a label-mapped volume with names and colors.
         """
-        if tensor.ndim == 3:
-            tensor = tensor.unsqueeze(0)
-        elif tensor.ndim != 4:
-            raise ValueError(f'expected 3D or 4D features, got a {tensor.ndim}D input')
-        self._tensor = tensor
-        self.geometry = geometry
-        self.labels = labels
+        super().__init__(tensor, geometry, labels)
 
     # -------------------------------------------------------------------------
     # property getters and setters and core methods
     # -------------------------------------------------------------------------
 
     @property
-    def tensor(self) -> torch.Tensor:
-        """
-        The volume feature tensor, always of shape $(C, W, H, D)$.
-        """
-        return self._tensor
-
-    @property
-    def geometry(self) -> vx.AcquisitionGeometry:
+    def geometry(self) -> vx.VolumeGeometry:
         """
         The acquisition geometry representing the transformation from
         voxel-center coordinates to world-space (or scanner) coordinates.
@@ -60,89 +47,13 @@ class Volume:
         return self._geometry
 
     @geometry.setter
-    def geometry(self, geometry: vx.AcquisitionGeometry):
-        if not isinstance(geometry, vx.AcquisitionGeometry):
-            geometry = vx.AcquisitionGeometry(self.baseshape, matrix=geometry, device=self.device)
+    def geometry(self, geometry: vx.VolumeGeometry):
+        if not isinstance(geometry, vx.VolumeGeometry):
+            geometry = vx.VolumeGeometry(self.baseshape, matrix=geometry, device=self.device)
         elif geometry.baseshape != self.baseshape:
             raise ValueError(f'acquisition geometry shape {tuple(geometry.baseshape)} must '
                              f'match the image base shape {tuple(self.baseshape)}')
         self._geometry = geometry
-
-    @property
-    def labels(self) -> vx.LabelLookup | None:
-        """
-        The label lookup table annotating the integer values of this volume,
-        or None if the volume has no associated labels.
-        """
-        return self._labels
-
-    @labels.setter
-    def labels(self, labels: vx.LabelLookup | None):
-        if labels is not None and not isinstance(labels, vx.LabelLookup):
-            raise TypeError(f'volume labels must be a LabelLookup or None, got {type(labels).__name__}')
-        self._labels = labels
-
-    @property
-    def shape(self) -> torch.Size:
-        """
-        The 4D $(C, W, H, D)$ shape of the volume, including channel dimension.
-        """
-        return self.tensor.shape
-
-    @property
-    def baseshape(self) -> torch.Size:
-        """
-        The spatial 3D $(W, H, D)$ shape of the volume, excluding channel dimension.
-        """
-        return self.tensor.shape[1:]
-
-    @property
-    def num_channels(self) -> int:
-        """
-        The number of feature channels (the first volume dimension size).
-        """
-        return self.tensor.shape[0]
-
-    @property
-    def device(self) -> torch.device:
-        """
-        Device of the volume tensor.
-        """
-        return self.tensor.device
-
-    @property
-    def dtype(self) -> torch.dtype:
-        """
-        Datatype of the volume tensor.
-        """
-        return self.tensor.dtype
-
-    def new(self,
-        tensor: torch.Tensor,
-        geometry: vx.AcquisitionGeometry | None = None,
-        keep_labels: bool = True) -> Volume:
-        """
-        Construct a new volume instance with the provided features tensor, while
-        preserving any unchanged properties of the original volume.
-
-        Args:
-            tensor (Tensor): The new image tensor replacement.
-            geometry (AcquisitionGeometry, optional): The new geometry. If None,
-                the current geometry will be propagated.
-            keep_labels (bool, optional): Whether to propagate the current label
-                lookup table to the new volume. Should be False for operations
-                that no longer produce an integer label map.
-        """
-        geometry = self.geometry if geometry is None else geometry
-        labels = self.labels if keep_labels else None
-        return self.__class__(tensor, geometry, labels)
-
-    def copy(self) -> Volume:
-        """
-        Copy the volume instance. Only the data tensor is copied,
-        not the underlying geometry.
-        """
-        return self.new(self.tensor.clone())
 
     def save(self, filename: os.PathLike, fmt: str | None = None) -> None:
         """
@@ -154,727 +65,6 @@ class Volume:
                 determined by the file extension.
         """
         vx.save_volume(self, filename, fmt=fmt)
-
-    # -------------------------------------------------------------------------
-    #  numerical and tensor operations for volume data manipulation
-    # -------------------------------------------------------------------------
-
-    def apply(self, func: callable) -> Volume:
-        """
-        Apply a function to the volume tensor and return a new instance.
-
-        Args:
-            func (callable): The function to apply.
-
-        Returns:
-            Volume: A new volume instance.
-        """
-        return self.new(func(self.tensor))
-
-    def detach(self) -> Volume:
-        """
-        Detach the volume tensor from the current computational graph.
-
-        Returns:
-            Volume: A new volume instance with the detached tensor.
-        """
-        return self.new(self.tensor.detach(), self.geometry.detach())
-
-    def to(self, device: torch.device) -> Volume:
-        """
-        Move the volume tensor to a device.
-
-        Args:
-            device (device): The target device.
-
-        Returns:
-            Volume: A new volume instance with the tensor on the target device.
-        """
-        if device is None:
-            return self
-        return self.new(self.tensor.to(device), self.geometry.to(device))
-
-    def cuda(self) -> Volume:
-        """
-        Move the volume tensor to the GPU.
-
-        Returns:
-            Volume: A new volume instance with the tensor on the GPU.
-        """
-        return self.new(self.tensor.cuda(), self.geometry.cuda())
-
-    def cpu(self) -> Volume:
-        """
-        Move the volume tensor to the CPU.
-
-        Returns:
-            Volume: A new volume instance with the tensor on the CPU.
-        """
-        return self.new(self.tensor.cpu(), self.geometry.cpu())
-
-    def type(self, dtype: torch.dtype) -> Volume:
-        """
-        Convert the volume tensor to a specified data type.
-
-        Args:
-            dtype (torch.dtype): The target data type.
-
-        Returns:
-            Volume: A new volume instance.
-        """
-        if self.tensor.dtype == dtype:
-            return self
-        return self.new(self.tensor.type(dtype))
-
-    def float(self) -> Volume:
-        """
-        Convert the volume tensor to float data type.
-
-        Returns:
-            Volume: A new float volume instance.
-        """
-        return self.new(self.tensor.float())
-
-    def half(self) -> Volume:
-        """
-        Convert the volume tensor to half-precision float data type.
-
-        Returns:
-            Volume: A new half-precision float volume instance.
-        """
-        return self.new(self.tensor.half())
-
-    def int(self) -> Volume:
-        """
-        Convert the volume tensor to integer data type.
-
-        Returns:
-            Volume: A new integer volume instance.
-        """
-        return self.new(self.tensor.int())
-
-    def bool(self) -> Volume:
-        """
-        Convert the volume tensor to boolean data type.
-
-        Returns:
-            Volume: A new boolean volume instance.
-        """
-        return self.new(self.tensor.bool())
-
-    def max(self, dim: int | None = None) -> Volume | torch.Tensor:
-        """
-        Get the maximum value in the volume tensor.
-
-        Args:
-            dim (int, optional): The dimension or dimensions to
-                reduce. If None, all dimensions are reduced. If
-                the dimension is 0 (channel axis), a single-channel
-                volume is returned.
-
-        Returns:
-            Tensor or Volume: The maximum value(s) or volume.
-        """
-        reduced = self.tensor.amax(dim=dim)
-        return self.new(reduced) if dim == 0 else reduced
-
-    def min(self, dim: int | None = None) -> Volume | torch.Tensor:
-        """
-        Get the minimum value in the volume features.
-
-        Args:
-            dim (int, optional): The dimension or dimensions to
-                reduce. If None, all dimensions are reduced. If
-                the dimension is 0 (channel axis), a single-channel
-                volume is returned.
-
-        Returns:
-            Tensor or Volume: The mininum value(s) or volume.
-        """
-        reduced = self.tensor.amin(dim=dim)
-        return self.new(reduced) if dim == 0 else reduced
-
-    def sum(self, dim: int | None = None) -> Volume | torch.Tensor:
-        """
-        Compute the sum of all voxels.
-
-        Args:
-            dim (int, optional): The dimension or dimensions to
-                reduce. If None, all dimensions are reduced. If
-                the dimension is 0 (channel axis), a single-channel
-                volume is returned.
-
-        Returns:
-            Tensor or Volume: The summed value(s) or volume.
-        """
-        reduced = self.tensor.sum(dim=dim)
-        return self.new(reduced) if dim == 0 else reduced
-
-    def mean(self, dim: int | None = None) -> Volume | torch.Tensor:
-        """
-        Compute the mean of all voxels.
-
-        Args:
-            dim (int, optional): The dimension or dimensions to
-                reduce. If None, all dimensions are reduced. If
-                the dimension is 0 (channel axis), a single-channel
-                volume is returned.
-
-        Returns:
-            Tensor or Volume: The mean value(s) or volume.
-        """
-        reduced = self.tensor.mean(dim=dim)
-        return self.new(reduced) if dim == 0 else reduced
-
-    def floor(self) -> Volume:
-        """
-        Apply the floor operation to the volume features.
-
-        Returns:
-            Volume: A new floored volume instance.
-        """
-        return self.new(self.tensor.floor())
-
-    def ceil(self) -> Volume:
-        """
-        Apply the ceil operation to the volume features.
-
-        Returns:
-            Volume: A new ceiled volume instance.
-        """
-        return self.new(self.tensor.ceil())
-
-    def abs(self) -> Volume:
-        """
-        Compute absolute values of the volume features.
-
-        Returns:
-            Volume: A new volume instance.
-        """
-        return self.new(self.tensor.abs())
-
-    def exp(self) -> Volume:
-        """
-        Compute exponential of the elements in the volume features.
-
-        Returns:
-            Volume: A new exponentiated volume instance.
-        """
-        return self.new(self.tensor.exp())
-
-    def log(self) -> Volume:
-        """
-        Compute the natural logarithm of the volume features.
-
-        Returns:
-            Volume: A new log-transformed volume instance.
-        """
-        return self.new(self.tensor.log())
-
-    def sqrt(self) -> Volume:
-        """
-        Compute the square root of the volume features.
-
-        Returns:
-            Volume: A new square-rooted volume instance.
-        """
-        return self.new(self.tensor.sqrt())
-
-    def square(self) -> Volume:
-        """
-        Compute the square of the volume features.
-
-        Returns:
-            Volume: A new squared volume instance.
-        """
-        return self.new(self.tensor.square())
-
-    def pow(self, exponent: float) -> Volume:
-        """
-        Compute the power of the volume features.
-
-        Args:
-            exponent (float): The exponent value.
-
-        Returns:
-            Volume: A new powered volume instance.
-        """
-        return self.new(self.tensor.pow(exponent))
-
-    def isnan(self) -> Volume:
-        """
-        Compute a mask of NaN values in the volume.
-
-        Returns:
-            Volume: A new volume mask instance.
-        """
-        return self.new(self.tensor.isnan())
-
-    def clamp(self,
-        min: float | None = None,
-        max: float | None = None,
-        inplace: bool = False) -> Volume:
-        """
-        Clamp the values in the volume tensor.
-
-        Args:
-            min (float, optional): Minimum value to clamp to.
-            max (float, optional): Maximum value to clamp to.
-            inplace (bool): Whether to perform the operation in-place.
-
-        Returns:
-            Volume: A new (if not in-place) clamped volume instance.
-        """
-        if inplace:
-            return self.new(self.tensor.clamp_(min=min, max=max))
-        else:
-            return self.new(self.tensor.clamp(min=min, max=max))
-
-    def maximum(self, other: Volume) -> Volume:
-        """
-        Computes the element-wise maximum between two volumes.
-
-        Args:
-            other (Volume): The input volume to compare against.
-
-        Returns:
-            Volume: A maximized volume instance.
-        """
-        return self.new(self.tensor.maximum(other.tensor))
-
-    def minimum(self, other: Volume) -> Volume:
-        """
-        Computes the element-wise minimum between two volumes.
-
-        Args:
-            other (Volume): The input volume to compare against.
-
-        Returns:
-            Volume: A minimized volume instance.
-        """
-        return self.new(self.tensor.minimum(other.tensor))
-
-    def all(self, dim: int | None = None) -> Volume | torch.Tensor:
-        """
-        Check if all elements in the volume are True.
-
-        Args:
-            dim (int, optional): The dimension or dimensions to
-                reduce. If None, all dimensions are reduced. If
-                the dimension is 0 (channel axis), a single-channel
-                volume is returned.
-
-        Returns:
-            Tensor or Volume: The all-True value(s) or volume.
-        """
-        kwargs = {} if dim is None else {'dim': dim}
-        reduced = self.tensor.all(**kwargs)
-        return self.new(reduced) if dim == 0 else reduced
-
-    def any(self, dim: int | None = None) -> Volume | torch.Tensor:
-        """
-        Check if any elements in the volume are True.
-
-        Args:
-            dim (int, optional): The dimension or dimensions to
-                reduce. If None, all dimensions are reduced. If
-                the dimension is 0 (channel axis), a single-channel
-                volume is returned.
-
-        Returns:
-            Tensor or Volume: The any-True value(s) or volume.
-        """
-        kwargs = {} if dim is None else {'dim': dim}
-        reduced = self.tensor.any(**kwargs)
-        return self.new(reduced) if dim == 0 else reduced
-
-    def zeros_like(self,
-        channels: int | None = None,
-        dtype: torch.dtype | None = None) -> Volume:
-        """
-        Create a volume of zeros with the same geometry and
-        device as the current instance.
-
-        Args:
-            channels (int, optional): Number of channels in the new volume.
-                If None, will default to the existing number.
-            dtype (torch.dtype, optional): Target data type.
-
-        Returns:
-            Volume: A new volume instance filled with zeros.
-        """
-        channels = channels or self.num_channels
-        dtype = dtype or self.dtype
-        return self.geometry.zeros_like(channels, dtype=dtype)
-
-    def ones_like(self,
-        channels: int | None = None,
-        dtype: torch.dtype | None = None) -> Volume:
-        """
-        Create a volume of ones with the same geometry and
-        device as the current instance.
-
-        Args:
-            channels (int, optional): Number of channels in the new volume.
-                If None, will default to the existing number.
-            dtype (torch.dtype, optional): Target data type.
-
-        Returns:
-            Volume: A new volume instance filled with ones.
-        """
-        channels = channels or self.num_channels
-        dtype = dtype or self.dtype
-        return self.geometry.ones_like(channels, dtype=dtype)
-
-    def full_like(self,
-        fill: float,
-        channels: int | None = None,
-        dtype: torch.dtype | None = None) -> Volume:
-        """
-        Create a volume filled with a specific value and with the same
-        geometry and device as the current instance.
-
-        Args:
-            fill (float): The fill value.
-            channels (int, optional): Number of channels in the new volume.
-                If None, will default to the existing number.
-            dtype (torch.dtype, optional): Target data type.
-
-        Returns:
-            Volume: A new filled volume instance.
-        """
-        channels = channels or self.num_channels
-        dtype = dtype or self.dtype
-        return self.geometry.full_like(fill, channels, dtype=dtype)
-
-    def rand_like(self,
-        channels: int | None = None,
-        dtype: torch.dtype | None = None) -> Volume:
-        """
-        Create a volume of random values with the same geometry and
-        device as the current instance. Values are sampled from a uniform
-        distribution on the interval [0, 1).
-
-        Args:
-            channels (int, optional): Number of channels in the new volume.
-                If None, will default to the existing number.
-            dtype (torch.dtype, optional): Target data type.
-
-        Returns:
-            Volume: A new random volume instance.
-        """
-        channels = channels or self.num_channels
-        return self.geometry.rand_like(channels, dtype=dtype)
-
-    def randn_like(self,
-        channels: int | None = None,
-        dtype: torch.dtype | None = None) -> Volume:
-        """
-        Create a volume of random values with the same geometry and
-        device as the current instance. Values are sampled from a normal
-        distribution with mean 0 and variance 1
-
-        Args:
-            channels (int, optional): Number of channels in the new volume.
-                If None, will default to the existing number.
-            dtype (torch.dtype, optional): Target data type.
-
-        Returns:
-            Volume: A new random volume instance.
-        """
-        channels = channels or self.num_channels
-        return self.geometry.randn_like(channels, dtype=dtype)
-
-    def isin(self, elements: torch.Tensor) -> Volume:
-        """
-        Tests if each element of `elements` is in the volume.
-
-        Args:
-            elements (Tensor or Scalar): Values against which to test each voxel.
-
-        Returns:
-            Volume: A boolean volume that is True when a voxel value is
-                in `elements` and False otherwise.
-        """
-        if isinstance(elements, (list, tuple)):
-            elements = torch.tensor(elements, device=self.device)
-        return self.new(torch.isin(self.tensor, elements))
-
-    def unique(self, **kwargs) -> torch.Tensor:
-        """
-        Compute the unique elements of volume.
-
-        Args:
-            **kwargs (Any): Additional arguments passed to the underlying
-                call to `torch.unique()`.
-
-        Returns:
-            Tensor: The output list of unique scalar elements.
-        """
-        return self.tensor.unique(**kwargs)
-
-    def quantile(self, q: float) -> torch.Tensor:
-        """
-        Compute the q-th quantile of the voxel data.
-
-        Args:
-            q (float): A scalar quantile in the range [0, 1].
-
-        Returns:
-            Tensor: The quantile scalar value.
-        """
-        if q < 0 or q > 1:
-            raise ValueError(f'quantile must be between 0 and 1, got {q}')
-        if q == 0:
-            return self.tensor.min()
-        if q == 1:
-            return self.tensor.max()
-        flattened = self.tensor.flatten()
-        if q > 0.5:
-            k = int(flattened.numel() * (1.0 - q)) + 1
-            return flattened.topk(k, largest=True, sorted=False).values.min()
-        else:
-            k = int(flattened.numel() * q) + 1
-            return flattened.topk(k, largest=False, sorted=False).values.max()
-
-    def softmax(self, dim: int = 0) -> Volume | torch.Tensor:
-        """
-        Apply a softmax along a dimension of the volume tensor.
-
-        Args:
-            dim (int, optional): The dimension along which to apply the softmax.
-                Defaults to the channel axis (0), in which case a volume is returned.
-
-        Returns:
-            Tensor or Volume: Softmaxed probabilities.
-        """
-        reduced = self.tensor.softmax(dim=dim)
-        return self.new(reduced, keep_labels=False) if dim == 0 else reduced
-
-    def argmax(self, dim: int | None = None) -> Volume | torch.Tensor:
-        """
-        Get the maximum index in the volume tensor.
-
-        Args:
-            dim (int, optional): The dimension or dimensions to
-                reduce. If None, all dimensions are reduced. If
-                the dimension is 0 (channel axis), a single-channel
-                volume is returned.
-
-        Returns:
-            Tensor or Volume: The maximum indices or volume.
-        """
-        reduced = self.tensor.argmax(dim=dim)
-        return self.new(reduced) if dim == 0 else reduced
-
-    def recode(self,
-        mapping: vx.LabelLookup | torch.Tensor | list,
-        reverse: bool = False,
-        background: bool = False) -> vx.Volume:
-        """
-        Remap the integer label values of the volume via a lookup.
-
-        In the forward direction, the volume is treated as an index map and each
-        voxel value `i` is replaced with `mapping[i]`. In the reverse direction,
-        each voxel value is replaced with its position in `mapping` (the inverse
-        operation).
-
-        A `LabelLookup` is treated as its ordered integer `indices`. When the
-        forward direction is used with a `LabelLookup`, the recoded voxel values
-        are the real label values it describes, so the lookup is attached to the
-        returned volume as its `labels`.
-
-        Args:
-            mapping (LabelLookup or Tensor or list): The ordered values to map
-                index positions to.
-            reverse (bool, optional): Map values back to their index positions.
-            background (bool, optional): Prepend the background label 0 to
-                `mapping` (unless already present) so it occupies the first index.
-
-        Returns:
-            Volume: A new label-map volume with remapped values.
-        """
-        assert self.num_channels == 1, f'cannot recode volume with {self.num_channels} channels'
-        assert not torch.is_floating_point(self.tensor), f'recode requires volume of type int, got {self.dtype}'
-        recoded = vx.labels.recode(self.tensor, mapping, reverse=reverse, background=background)
-        volume = self.new(recoded, keep_labels=False)
-        if not reverse and isinstance(mapping, vx.LabelLookup):
-            volume.labels = mapping
-        return volume
-
-    def onehot(self,
-        labels: int | torch.Tensor | vx.LabelLookup = -1,
-        background: bool = False) -> vx.Volume:
-        """
-        One hot encode a label volume, with one channel per class.
-
-        Args:
-            labels (int or Tensor or LabelLookup, optional): The classes to encode.
-                If an integer, it is the total number of classes (with -1 inferring
-                one greater than the largest voxel value). If a tensor or lookup of
-                label values, the volume is first recoded so those values map to the
-                one-hot channels, in order.
-            background (bool, optional): When `labels` is a tensor or lookup, reserve
-                the first channel for the background label 0 (unless already present).
-
-        Returns:
-            Volume: The one-hot encoded volume.
-        """
-        assert self.num_channels == 1, f'cannot one hot volume with {self.num_channels} channels'
-        assert not torch.is_floating_point(self.tensor), f'one hot requires volume of type int, got {self.dtype}'
-        tensor = vx.labels.onehot(self.tensor.squeeze(0), labels=labels, background=background)
-        return self.new(tensor, keep_labels=False)
-
-    def collapse(self,
-        labels: torch.Tensor | vx.LabelLookup = None,
-        background: bool = False) -> vx.Volume:
-        """
-        Collapse a multi-channel (one-hot or probabilistic) volume into a single
-        channel label map. This is the inverse of `onehot`.
-
-        The channel axis is reduced with an argmax, and the resulting per-voxel
-        channel index is optionally recoded into label values.
-
-        Args:
-            labels (Tensor or LabelLookup, optional): The label values that the
-                channels correspond to. If None, the channel indices are returned
-                directly. If a tensor or lookup, the channel index is recoded into
-                the corresponding label value.
-            background (bool, optional): When `labels` is provided, treat the first
-                channel as the background label 0 (unless already present).
-
-        Returns:
-            Volume: A single-channel label map volume.
-        """
-        reduced = vx.labels.collapse(self.tensor, labels=labels, background=background)
-        volume = self.new(reduced, keep_labels=False)
-        if isinstance(labels, vx.LabelLookup):
-            volume.labels = labels
-        return volume
-
-    # -------------------------------------------------------------------------
-    # indexing / operator overloads for tensor-style voxel data manipulation
-    # -------------------------------------------------------------------------
-
-    # assignment
-
-    def __getitem__(self, indexing) -> torch.Tensor | Volume:
-        # a regular boolean tensor-based indexing should be treated the
-        # same as it would for a normal tensor
-        if isinstance(indexing, torch.Tensor):
-            return self.tensor[indexing]
-        # the same goes for boolean volume indexing (in which case we'll
-        # just use the underlying tensor)
-        elif isinstance(indexing, Volume):
-            return self.tensor[self._conform_volume_mask(indexing)]
-        elif isinstance(indexing, list):
-            # a list of indices should be treated as a list of channel reshuffling indices
-            if not all(isinstance(i, int) for i in indexing):
-                raise ValueError('channel list indexing must be a list of integers')
-            return self.new(self.tensor[indexing])
-        # in all circumstances (ex: slicing tuple or bounding box), call
-        # the crop function which actually returns a new volume
-        return self.crop(indexing)
-
-    def _conform_volume_mask(self, indexing: Volume) -> torch.Tensor:
-        # if we get a one-channel boolean mask for the indexing,
-        # we should auto-broadcast it to match the target channels
-        indexing = indexing.tensor
-        if indexing.shape[0] == 1 and self.num_channels > 1:
-            indexing = indexing.expand(self.num_channels, -1, -1, -1)
-        return indexing
-
-    def __setitem__(self, indexing, value) -> None:
-        if isinstance(indexing, Volume):
-            indexing = self._conform_volume_mask(indexing)
-        self.tensor[_cast_volume_as_tensor(indexing)] = _cast_volume_as_tensor(value)
-
-    def __contains__(self, item) -> bool:
-        return item in self.tensor
-
-    # comparison operators
-
-    def __eq__(self, other) -> Volume:
-        return self.new(self.tensor == _cast_volume_as_tensor(other), keep_labels=False)
-
-    def __ne__(self, other) -> Volume:
-        return self.new(self.tensor != _cast_volume_as_tensor(other), keep_labels=False)
-
-    def __lt__(self, other) -> Volume:
-        return self.new(self.tensor < _cast_volume_as_tensor(other), keep_labels=False)
-
-    def __le__(self, other) -> Volume:
-        return self.new(self.tensor <= _cast_volume_as_tensor(other), keep_labels=False)
-
-    def __gt__(self, other) -> Volume:
-        return self.new(self.tensor > _cast_volume_as_tensor(other), keep_labels=False)
-
-    def __ge__(self, other) -> Volume:
-        return self.new(self.tensor >= _cast_volume_as_tensor(other), keep_labels=False)
-
-    # unary operators
-
-    def __pos__(self) -> Volume:
-        return self.new(+self.tensor)
-
-    def __neg__(self) -> Volume:
-        return self.new(-self.tensor)
-
-    # binary operators
-
-    def __and__(self, other) -> Volume:
-        return self.new(self.tensor & _cast_volume_as_tensor(other))
-
-    def __or__(self, other) -> Volume:
-        return self.new(self.tensor | _cast_volume_as_tensor(other))
-
-    def __xor__(self, other) -> Volume:
-        return self.new(self.tensor ^ _cast_volume_as_tensor(other))
-
-    def __add__(self, other) -> Volume:
-        return self.new(self.tensor + _cast_volume_as_tensor(other))
-
-    def __radd__(self, other) -> Volume:
-        return self.new(_cast_volume_as_tensor(other) + self.tensor)
-
-    def __sub__(self, other) -> Volume:
-        return self.new(self.tensor - _cast_volume_as_tensor(other))
-
-    def __rsub__(self, other) -> Volume:
-        return self.new(_cast_volume_as_tensor(other) - self.tensor)
-
-    def __mul__(self, other) -> Volume:
-        return self.new(self.tensor * _cast_volume_as_tensor(other))
-
-    def __rmul__(self, other) -> Volume:
-        return self.new(_cast_volume_as_tensor(other) * self.tensor)
-
-    def __truediv__(self, other) -> Volume:
-        return self.new(self.tensor / _cast_volume_as_tensor(other))
-
-    def __rtruediv__(self, other) -> Volume:
-        return self.new(_cast_volume_as_tensor(other) / self.tensor)
-
-    def __pow__(self, other) -> Volume:
-        return self.new(self.tensor ** _cast_volume_as_tensor(other))
-
-    # assignment operators
-
-    def __iadd__(self, other) -> None:
-        self._tensor += _cast_volume_as_tensor(other)
-        return self
-
-    def __isub__(self, other) -> None:
-        self._tensor -= _cast_volume_as_tensor(other)
-        return self
-
-    def __imul__(self, other) -> None:
-        self._tensor *= _cast_volume_as_tensor(other)
-        return self
-
-    def __itruediv__(self, other) -> None:
-        self._tensor /= _cast_volume_as_tensor(other)
-        return self
 
     # -------------------------------------------------------------------------
     # methods for manipulating spatial geometry and computing coordinates
@@ -1189,7 +379,7 @@ class Volume:
         return self.new(tensor, self.geometry.reorient(orientation))
 
     def resample_like(self,
-        target: Volume | vx.AcquisitionGeometry,
+        target: Volume | vx.VolumeGeometry,
         mode: str = 'linear',
         padding_mode: str = 'zeros',
         fill: float = 0,
@@ -1199,7 +389,7 @@ class Volume:
         CUDA devices with Triton available, interpolation runs in a grid-free kernel.
 
         Args:
-            target (Volume | AcquisitionGeometry): Target acquisition geometry.
+            target (Volume | VolumeGeometry): Target acquisition geometry.
             mode (str, optional): Interpolation mode.
             padding_mode (str, optional): Padding mode for outside grid values.
             fill (float, optional): Out of bounds value used for fill padding mode.
@@ -1211,7 +401,7 @@ class Volume:
         Returns:
             Volume: Resampled volume instance.
         """
-        target = vx.cast_acquisition_geometry(target)
+        target = vx.cast_volume_geometry(target)
 
         # check if the matrices are similar because we might be able to avoid any
         # actual resampling if that's the case. first, we check the rotation and scale
@@ -1272,7 +462,7 @@ class Volume:
             if mode != 'linear':
                 raise ValueError('antialiasing only supported with linear interpolation')
 
-            inter_space = vx.AcquisitionGeometry(target.baseshape, transform)
+            inter_space = vx.VolumeGeometry(target.baseshape, transform)
             down_factor = inter_space.spacing.clamp(1).floor().int()
 
             # blur with a sigma proportional to the downsample factor, leaving any
@@ -1424,7 +614,7 @@ class Volume:
         transform: vx.AnyTransform,
         mode: str = 'linear',
         padding_mode: str = 'zeros',
-        like: Volume | vx.AcquisitionGeometry | None = None) -> Volume:
+        like: Volume | vx.VolumeGeometry | None = None) -> Volume:
         """
         Apply a spatial transform to the volume. Affine matrices are world-space
         transforms and only move the acquisition geometry, never the image data.
@@ -1442,7 +632,7 @@ class Volume:
             mode (str, optional): Interpolation mode when resampling.
             padding_mode (str, optional): Padding mode for outside grid values
                 when resampling.
-            like (Volume or AcquisitionGeometry, optional): Geometry the result is
+            like (Volume or VolumeGeometry, optional): Geometry the result is
                 resampled onto. By default an affine moves the geometry, a field keeps
                 it, and a warp imposes its own.
 
@@ -1457,7 +647,7 @@ class Volume:
                 return self.transform(affine).transform(deformation, mode=mode, padding_mode=padding_mode, like=like)
 
         if like is not None:
-            like = vx.cast_acquisition_geometry(like)
+            like = vx.cast_volume_geometry(like)
         if isinstance(transform, vx.VectorFieldPair):
             transform = transform.forward
         if isinstance(transform, vx.Warp) and like is not None and not vx.geometries_equal(transform.geometry, like):
@@ -1472,6 +662,30 @@ class Volume:
             transform = vx.AffineMatrix(transform)
         moved = self.new(self.tensor, transform @ self.geometry)
         return moved if like is None else moved.resample_like(like, mode=mode, padding_mode=padding_mode)
+
+    def as_series(self, direction: int | None = None) -> vx.Series:
+        """
+        Convert the volume to a series of slices without interpolation.
+
+        Args:
+            direction (int, optional): Voxel dimension to slice along. Defaults
+                to the slice direction of the geometry.
+
+        Returns:
+            Series: Series of shape $(C, N, X, Y)$.
+        """
+        direction = int(self.geometry.slice_direction if direction is None else direction)
+        tensor = self.tensor.movedim(direction + 1, 1)
+
+        # order the matrix columns as in-plane, slice, then origin
+        dims = [d for d in range(3) if d != direction]
+        matrix = self.geometry.tensor[:, [*dims, direction, 3]]
+
+        # each slice origin steps along the slice dimension
+        matrices = matrix.repeat(tensor.shape[1], 1, 1)
+        steps = torch.arange(tensor.shape[1], device=self.device).unsqueeze(1)
+        matrices[:, :3, 3] += steps * matrix[:3, 2]
+        return vx.Series(tensor, vx.SeriesGeometry(tensor.shape[1:], matrices), self.labels)
 
     def pool(self,
         scale: int = 2,
@@ -1536,7 +750,7 @@ class Volume:
         # adjust the geometry based on the pooling factors
         shift = [0.5 * (f - 1) for f in factors]
         adjusted = self.geometry.shift(shift, space='voxel').scale(factors, space='voxel')
-        pooled = self.new(pooled_tensor, vx.AcquisitionGeometry(pooled_tensor.shape[1:], adjusted))
+        pooled = self.new(pooled_tensor, vx.VolumeGeometry(pooled_tensor.shape[1:], adjusted))
 
         # if the slice dimension was not pooled and the resulting slice spacing
         # is less than the in-plane spacing, we need to resample the slice dimension
@@ -1665,12 +879,6 @@ class Volume:
         """
         vx.monocle.show(self, **kwargs)
 
-
-def _cast_volume_as_tensor(other: object) -> object:
-    """
-    If provided a Volume, cast to a Tensor, otherwise return the input.
-    """
-    return other.tensor if isinstance(other, Volume) else other
 
 
 def volume_grid(

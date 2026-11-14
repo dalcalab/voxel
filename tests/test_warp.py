@@ -16,7 +16,7 @@ from conftest import nontrivial_geometry
 
 def hard_geometry(orientation: str = 'LIA',
                   spacing: tuple = (0.7, 1.3, 2.4),
-                  baseshape: tuple = (12, 14, 10)) -> vx.AcquisitionGeometry:
+                  baseshape: tuple = (12, 14, 10)) -> vx.VolumeGeometry:
     """
     An anisotropic, non-1mm, non-RAS, rotated, and translated geometry.
     """
@@ -24,7 +24,7 @@ def hard_geometry(orientation: str = 'LIA',
     return geometry.rotate((10, -8, 5), space='world').shift((3, -2, 5), space='world')
 
 
-def linear_ramp_volume(geometry: vx.AcquisitionGeometry,
+def linear_ramp_volume(geometry: vx.VolumeGeometry,
                        weights: tuple = (0.3, -0.2, 0.5),
                        bias: float = 1.0) -> vx.Volume:
     """
@@ -36,7 +36,7 @@ def linear_ramp_volume(geometry: vx.AcquisitionGeometry,
     return vx.Volume(values, geometry)
 
 
-def sinusoidal_field(geometry: vx.AcquisitionGeometry,
+def sinusoidal_field(geometry: vx.VolumeGeometry,
                      space: vx.Space,
                      amplitude: float = 1.0,
                      period: float = 20.0) -> vx.VectorField:
@@ -58,7 +58,7 @@ def interior(margin: int) -> tuple:
     return (slice(margin, -margin),) * 3
 
 
-def translation_warp(geometry: vx.AcquisitionGeometry, offset: tuple) -> vx.Warp:
+def translation_warp(geometry: vx.VolumeGeometry, offset: tuple) -> vx.Warp:
     """
     A warp mapping grid points to their world position plus a constant offset,
     whose displacement field trilinear interpolation reproduces exactly.

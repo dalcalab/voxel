@@ -1,3 +1,0 @@
-# AcquisitionGeometry
-
-::: voxel.AcquisitionGeometry

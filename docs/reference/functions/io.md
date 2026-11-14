@@ -4,6 +4,12 @@
 
 ::: voxel.load_geometry
 
+::: voxel.load_series
+
+::: voxel.save_series
+
+::: voxel.load_series_geometry
+
 ::: voxel.load_mesh
 
 ::: voxel.save_mesh

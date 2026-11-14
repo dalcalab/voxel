@@ -5,11 +5,12 @@ Mapping of image voxel coordinates to world space.
 from __future__ import annotations
 
 import math
+import warnings
 import torch
 import voxel as vx
 
 
-class AcquisitionGeometry(vx.AffineMatrix):
+class VolumeGeometry(vx.AffineMatrix):
     """
     Geometry representing the linear relationship between volumetric
     image coordinates and a three-dimensional world space.
@@ -52,7 +53,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
         """
         Prevents modification of the matrix tensor.
         """
-        raise AttributeError('AcquisitionGeometry matrix is read-only')
+        raise AttributeError('VolumeGeometry matrix is read-only')
 
     @property
     def device(self) -> torch.device:
@@ -73,22 +74,22 @@ class AcquisitionGeometry(vx.AffineMatrix):
         matrix: torch.Tensor | None = None,
         keep_explicit_slice_direction: bool = True,
         keep_reference: bool = False,
-        ) -> AcquisitionGeometry:
+        ) -> VolumeGeometry:
         """
         A private utility to construct a new geometry with certain propagated information.
         """
-        geometry = AcquisitionGeometry(
+        geometry = VolumeGeometry(
             baseshape=self.baseshape if baseshape is None else baseshape,
             matrix=self.tensor if matrix is None else matrix,
             slice_direction=self._explicit_slice_direction if keep_explicit_slice_direction else None)
 
         # shallow copy of the reference cache
         if keep_reference:
-            geometry.reference = geometry.reference.copy()
+            geometry.reference = self.reference.copy()
 
         return geometry
 
-    def _from_tensor_with_new_properties(self, tensor: torch.Tensor) -> AcquisitionGeometry:
+    def _from_tensor_with_new_properties(self, tensor: torch.Tensor) -> VolumeGeometry:
         """
         A necessary utility to reimplement when subclassing the AffineMatrix in order to
         support methods such as matrix tensor detaching, device moving, etc.
@@ -319,7 +320,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
     def shift(self,
         delta: float | torch.Tensor,
         *components: float,
-        space: vx.Space = None) -> AcquisitionGeometry:
+        space: vx.Space = None) -> VolumeGeometry:
         """
         Shift, or translate, the acquisition geometry.
 
@@ -331,7 +332,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
                 as the last positional argument.
 
         Returns:
-            AcquisitionGeometry: The shifted geometry.
+            VolumeGeometry: The shifted geometry.
         """
         components, space = vx.arguments.extract_space(components, space)
         delta = vx.arguments.merge_components(delta, components)
@@ -339,7 +340,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
         matrix = trf @ self if vx.Space(space) =='world' else self @ trf
         return self._from_new_properties(matrix=matrix)
     
-    def shift_to_point(self, target: torch.Tensor, center: bool = True) -> AcquisitionGeometry:
+    def shift_to_point(self, target: torch.Tensor, center: bool = True) -> VolumeGeometry:
         """
         Shift the geometry so that the center or origin maps to a target world coordinate.
 
@@ -349,7 +350,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
                 shift the origin to the target.
 
         Returns:
-            AcquisitionGeometry: The shifted geometry.
+            VolumeGeometry: The shifted geometry.
         """
         target = torch.as_tensor(target, device=self.device)
         current = self.center if center else self.origin
@@ -358,7 +359,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
     def scale(self,
         factor: float | torch.Tensor,
         *components: float,
-        space: vx.Space = None) -> AcquisitionGeometry:
+        space: vx.Space = None) -> VolumeGeometry:
         """
         Scale the acquisition geometry.
 
@@ -370,7 +371,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
                 as the last positional argument.
 
         Returns:
-            AcquisitionGeometry: The scaled geometry.
+            VolumeGeometry: The scaled geometry.
         """
         components, space = vx.arguments.extract_space(components, space)
         factor = vx.arguments.merge_components(factor, components)
@@ -385,7 +386,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
         *components: float,
         space: vx.Space = None,
         corner: bool = False,
-        degrees: bool = True) -> AcquisitionGeometry:
+        degrees: bool = True) -> VolumeGeometry:
         """
         Rotate the acquisition geometry.
 
@@ -402,7 +403,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
                 alternatively, as radians.
 
         Returns:
-            AcquisitionGeometry: The rotated geometry.
+            VolumeGeometry: The rotated geometry.
         """
         components, space = vx.arguments.extract_space(components, space)
         rotation = vx.arguments.merge_components(rotation, components)
@@ -425,7 +426,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
         shear: torch.Tensor,
         *components: float,
         space: vx.Space = None,
-        corner: bool = False) -> AcquisitionGeometry:
+        corner: bool = False) -> VolumeGeometry:
         """
         Shear (skew) the acquisition geometry.
 
@@ -439,7 +440,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
                 Only applicable when the space is 'voxel'. Defaults to False.
 
         Returns:
-            AcquisitionGeometry: The sheared geometry.
+            VolumeGeometry: The sheared geometry.
         """
         components, space = vx.arguments.extract_space(components, space)
         shear = vx.arguments.merge_components(shear, components)
@@ -473,7 +474,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
 
         return self._from_new_properties(matrix=matrix)
 
-    def reorient(self, target: vx.Orientation) -> AcquisitionGeometry:
+    def reorient(self, target: vx.Orientation) -> VolumeGeometry:
         """
         Reorient the acquisition geometry to a new anatomical voxel orientation.
 
@@ -481,7 +482,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
             target (Orientation): Target orientation to reorient to.
         
         Returns:
-            AcquisitionGeometry: Reoriented geometry.
+            VolumeGeometry: Reoriented geometry.
         """
         source = self.orientation
         target = cast_orientation(target)
@@ -498,13 +499,13 @@ class AcquisitionGeometry(vx.AffineMatrix):
         if self.slice_direction_is_explicit:
             slice_direction = perm.argsort()[self.slice_direction]
 
-        return AcquisitionGeometry(baseshape[perm], self @ trf.to(self.device), slice_direction=slice_direction)
+        return VolumeGeometry(baseshape[perm], self @ trf.to(self.device), slice_direction=slice_direction)
 
     def resample(self,
         spacing: float | torch.Tensor = None,
         *components: float,
         in_plane_spacing: float | torch.Tensor = None,
-        slice_spacing: float | torch.Tensor = None) -> AcquisitionGeometry:
+        slice_spacing: float | torch.Tensor = None) -> VolumeGeometry:
         """
         Resample to a new voxel grid spacing.
 
@@ -519,7 +520,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
                 with the `spacing` argument.
 
         Returns:
-            AcquisitionGeometry: Resampled geometry.
+            VolumeGeometry: Resampled geometry.
         """
         spacing = vx.arguments.merge_components(spacing, components)
         if spacing is None and in_plane_spacing is None and slice_spacing is None:
@@ -557,13 +558,13 @@ class AcquisitionGeometry(vx.AffineMatrix):
         if self.slice_direction_is_explicit and (in_plane_spacing is not None or slice_spacing is not None):
             slice_direction = self.slice_direction
 
-        return vx.AcquisitionGeometry(newshape, matrix, slice_direction=slice_direction)
+        return vx.VolumeGeometry(newshape, matrix, slice_direction=slice_direction)
 
     def pool(self,
         scale: int = 2,
         *components: int,
         space: vx.Space = None,
-        spacing_ratio_thresh: float | None = None) -> AcquisitionGeometry:
+        spacing_ratio_thresh: float | None = None) -> VolumeGeometry:
         """
         Pool the geometry with a sliding window.
 
@@ -592,7 +593,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
                 whether the slice dimension is pooled. This is disabled by default.
 
         Returns:
-            AcquisitionGeometry: Pooled geometry.
+            VolumeGeometry: Pooled geometry.
         """
         components, space = vx.arguments.extract_space(components, space, default='voxel')
         scale = vx.arguments.merge_components(scale, components)
@@ -611,7 +612,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
         # adjust the geometry based on the pooling factors
         shift = [0.5 * (f - 1) for f in factors]
         adjusted = self.shift(shift, space='voxel').scale(factors, space='voxel')
-        pooled = vx.AcquisitionGeometry(pooled_shape, adjusted)
+        pooled = vx.VolumeGeometry(pooled_shape, adjusted)
 
         # if the slice dimension was not pooled and the resulting slice spacing
         # is less than the in-plane spacing, we need to resample the slice dimension
@@ -630,7 +631,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
         baseshape: int | torch.Size,
         *components: int,
         from_origin: bool = False,
-        stretch: bool = False) -> AcquisitionGeometry:
+        stretch: bool = False) -> VolumeGeometry:
         """
         Modify the spatial extent of the volume geometry, cropping or padding around the
         center image to fit a given **baseshape**.
@@ -651,7 +652,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
                 Cannot be combined with `from_origin`.
 
         Returns:
-            AcquisitionGeometry: Reshaped geometry.
+            VolumeGeometry: Reshaped geometry.
         """
         baseshape = vx.arguments.merge_components(baseshape, components)
         if isinstance(baseshape, int):
@@ -679,7 +680,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
     def pad(self,
         margin: float | torch.Tensor,
         *components: float,
-        space: vx.Space = None) -> AcquisitionGeometry:
+        space: vx.Space = None) -> VolumeGeometry:
         """
         Pad the spatial extent of the volume geometry by a given margin. Note that
         a negative margin value will result in trimming (cropping).
@@ -694,7 +695,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
                 provided as the last positional argument.
 
         Returns:
-            AcquisitionGeometry: Reshaped volume geometry.
+            VolumeGeometry: Reshaped volume geometry.
         """
         components, space = vx.arguments.extract_space(components, space)
         margin = vx.arguments.merge_components(margin, components)
@@ -705,7 +706,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
     def trim(self,
         margin: float | torch.Tensor,
         *components: float,
-        space: vx.Space = None) -> AcquisitionGeometry:
+        space: vx.Space = None) -> VolumeGeometry:
         """
         Trim the spatial extent of the volume geometry by a given margin. This is
         equivalent to padding with negative margin values.
@@ -719,7 +720,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
                 provided as the last positional argument.
 
         Returns:
-            AcquisitionGeometry: Reshaped volume geometry.
+            VolumeGeometry: Reshaped volume geometry.
         """
         components, space = vx.arguments.extract_space(components, space)
         margin = vx.arguments.merge_components(margin, components)
@@ -802,7 +803,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
     def crop(self,
         bounds: vx.BoundingBox,
         margin: float | torch.Tensor = None,
-        space: vx.Space = 'world') -> AcquisitionGeometry:
+        space: vx.Space = 'world') -> VolumeGeometry:
         """
         Crop the geometry grid to the voxel centers contained in a world-space
         bounding box, clamped to the current grid extent. Use `fit_to_bounds` to
@@ -816,7 +817,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
             space (Space, optional): Space of the margin values, either 'voxel' or 'world'.
 
         Returns:
-            AcquisitionGeometry: Cropped geometry.
+            VolumeGeometry: Cropped geometry.
         """
         minc, maxc = self._bounds_voxel_range(bounds, margin, space, clamp=True)
         return self.shift(minc, 'voxel').reshape(maxc - minc + 1, from_origin=True)
@@ -824,7 +825,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
     def fit_to_bounds(self,
         bounds: vx.BoundingBox,
         margin: float | torch.Tensor = None,
-        space: vx.Space = 'world') -> AcquisitionGeometry:
+        space: vx.Space = 'world') -> VolumeGeometry:
         """
         Reposition and reshape the geometry grid to capture the voxel centers
         contained in a world-space bounding box. Unlike `crop`, the grid is not
@@ -837,7 +838,7 @@ class AcquisitionGeometry(vx.AffineMatrix):
             space (Space, optional): Space of the margin values, either 'voxel' or 'world'.
 
         Returns:
-            AcquisitionGeometry: Reshaped geometry.
+            VolumeGeometry: Reshaped geometry.
         """
         minc, maxc = self._bounds_voxel_range(bounds, margin, space)
         return self.shift(minc, 'voxel').reshape(maxc - minc + 1, from_origin=True)
@@ -927,22 +928,389 @@ class AcquisitionGeometry(vx.AffineMatrix):
         return vx.Volume(torch.randn(shape, dtype=dtype, device=self.device), self)
 
 
-def cast_acquisition_geometry(obj) -> AcquisitionGeometry:
+class AcquisitionGeometry(VolumeGeometry):
     """
-    Cast an object to an AcquisitionGeometry.
+    Deprecated alias of `VolumeGeometry`.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        warnings.warn('AcquisitionGeometry is deprecated, use VolumeGeometry instead',
+                      FutureWarning, stacklevel=2)
+        super().__init__(*args, **kwargs)
+
+
+class SeriesGeometry:
+    """
+    Geometry representing the linear relationship between the slice coordinates
+    of an image series and a three-dimensional world space. Every slice carries
+    its own matrix, so the slices need not form a uniform grid.
+    """
+
+    def __init__(self,
+        baseshape: torch.Size,
+        matrices: torch.Tensor | None = None,
+        device: torch.device | None = None) -> None:
+        """
+        Args:
+            baseshape (Size): The $(N, X, Y)$ shape of the series.
+            matrices (Tensor, optional): Slice-to-world matrices of shape $(N, 4, 4)$.
+                Each is the voxel-to-world transform of a slice as a single-slice
+                volume, with the third column spanning the slice thickness. If None,
+                the slices form a unit-spaced stack centered at the world origin.
+            device (device, optional): Device to store the matrices on.
+        """
+        vx.caching.init_property_cache(self)
+
+        baseshape = torch.Size(baseshape)
+        if matrices is None:
+            center = (torch.tensor(baseshape, device=device) - 1) / 2
+            matrices = torch.eye(4, device=device).repeat(baseshape[0], 1, 1)
+            matrices[:, :2, 3] = -center[1:]
+            matrices[:, 2, 3] = torch.arange(baseshape[0], device=device) - center[0]
+        matrices = torch.as_tensor(matrices, device=device).float()
+        if matrices.shape != (baseshape[0], 4, 4):
+            raise ValueError(f'expected slice matrices of shape {(baseshape[0], 4, 4)}, '
+                             f'got {tuple(matrices.shape)}')
+        self._baseshape = baseshape
+        self._tensor = matrices
+
+    @property
+    def tensor(self) -> torch.Tensor:
+        """
+        Slice-to-world matrices of shape $(N, 4, 4)$.
+        """
+        return self._tensor
+
+    @property
+    def device(self) -> torch.device:
+        """
+        Device of the matrix tensor.
+        """
+        return self.tensor.device
+
+    @property
+    def baseshape(self) -> torch.Size:
+        """
+        The $(N, X, Y)$ shape of the series.
+        """
+        return self._baseshape
+
+    @property
+    def num_slices(self) -> int:
+        """
+        The number of slices.
+        """
+        return self.baseshape[0]
+
+    @vx.caching.cached
+    def normals(self) -> torch.Tensor:
+        """
+        Unit normals of the slice planes, of shape $(N, 3)$, pointing along
+        the slice thickness.
+        """
+        normals = torch.linalg.cross(self.tensor[:, :3, 0], self.tensor[:, :3, 1])
+        normals = normals * (normals * self.tensor[:, :3, 2]).sum(-1, keepdim=True).sign()
+        return torch.nn.functional.normalize(normals, dim=-1)
+
+    @vx.caching.cached
+    def thickness(self) -> torch.Tensor:
+        """
+        Thickness of each slice along its normal, of shape $(N,)$.
+        """
+        return (self.normals * self.tensor[:, :3, 2]).sum(-1)
+
+    @vx.caching.cached
+    def centers(self) -> torch.Tensor:
+        """
+        World coordinates of the slice centers, of shape $(N, 3)$.
+        """
+        center = (torch.tensor(self.baseshape[1:], device=self.device) - 1) / 2
+        return self.tensor[:, :3, :2] @ center + self.tensor[:, :3, 3]
+
+    def detach(self) -> SeriesGeometry:
+        """
+        Detach the matrix tensor from the current computational graph.
+        """
+        return SeriesGeometry(self.baseshape, self.tensor.detach())
+
+    def to(self, device: torch.device) -> SeriesGeometry:
+        """
+        Move the matrix tensor to a device.
+        """
+        return SeriesGeometry(self.baseshape, self.tensor.to(device))
+
+    def cuda(self) -> SeriesGeometry:
+        """
+        Move the matrix tensor to the GPU.
+        """
+        return SeriesGeometry(self.baseshape, self.tensor.cuda())
+
+    def cpu(self) -> SeriesGeometry:
+        """
+        Move the matrix tensor to the CPU.
+        """
+        return SeriesGeometry(self.baseshape, self.tensor.cpu())
+
+    def transform(self, affine: vx.AffineMatrix) -> SeriesGeometry:
+        """
+        Apply a world-space affine transform to every slice.
+
+        Args:
+            affine (AffineMatrix): Transform to apply.
+
+        Returns:
+            SeriesGeometry: The transformed geometry.
+        """
+        matrix = vx.AffineMatrix(affine).tensor.to(self.device)
+        return SeriesGeometry(self.baseshape, matrix @ self.tensor)
+
+    @vx.caching.cached
+    def step(self) -> torch.Tensor:
+        """
+        Mean step between the origins of neighboring slices, of shape $(3,)$.
+        For a single slice, this is its thickness vector.
+        """
+        if self.num_slices == 1:
+            return self.tensor[0, :3, 2]
+        return (self.tensor[-1, :3, 3] - self.tensor[0, :3, 3]) / (self.num_slices - 1)
+
+    def is_uniform(self, tol: float = 1e-4) -> bool:
+        """
+        Determine if the slices form a regular grid in order, sharing their in-plane
+        axes with evenly spaced origins. Such a series is equivalent to a volume
+        with `step` as its slice axis, whatever the slice thickness.
+
+        Args:
+            tol (float, optional): Absolute tolerance of the matrix comparison.
+
+        Returns:
+            bool: True if the slices form a regular grid.
+        """
+        steps = torch.arange(self.num_slices, device=self.device).unsqueeze(1)
+        origins = self.tensor[0, :3, 3] + steps * self.step
+        return bool(self.step.norm() > tol) and \
+            self.tensor[:, :3, :2].allclose(self.tensor[0, :3, :2], atol=tol, rtol=0) and \
+            self.tensor[:, :3, 3].allclose(origins, atol=tol, rtol=0)
+
+    def blocks(self,
+        angle: float | None = 1.0,
+        gap: float | None = 2.0,
+        coverage: bool = True) -> list[torch.Tensor]:
+        """
+        Group the slices into blocks that can each be treated as a single stack.
+        A block holds slices on parallel planes with no large gap between neighbors.
+        Slices are grouped regardless of their order in the series.
+
+        Args:
+            angle (float, optional): Maximum angle in degrees between the normal of
+                a slice and the normal of the first slice of its block. If None,
+                slices of any orientation are grouped.
+            gap (float, optional): A block is cut between neighboring slices whose
+                distance exceeds `1 + gap` times a reference length. If None,
+                blocks are never cut.
+            coverage (bool, optional): If True, the reference length is the slice
+                thickness, so `gap` measures the space left uncovered between slices
+                in units of thickness. Otherwise it is the median slice distance.
+
+        Returns:
+            list of Tensor: Slice indices of each block, sorted by position along
+                the block normal.
+        """
+        blocks = []
+        remaining = torch.arange(self.num_slices, device=self.device)
+        while len(remaining) > 0:
+
+            # gather the slices parallel to the first remaining one
+            normal = self.normals[remaining[0]]
+            parallel = torch.ones_like(remaining, dtype=torch.bool)
+            if angle is not None:
+                parallel = self.normals[remaining] @ normal >= math.cos(math.radians(angle)) - 1e-6
+            group, remaining = remaining[parallel], remaining[~parallel]
+
+            # sort along the normal
+            position, order = (self.centers[group] @ normal).sort()
+            group = group[order]
+            distance = position.diff()
+            if (distance < 1e-4).any():
+                raise ValueError('cannot group a series with multiple slices at the same position')
+
+            # cut wherever neighboring slices are too far apart
+            cuts = []
+            if gap is not None and len(distance) > 0:
+                reference = distance.median()
+                if coverage:
+                    thickness = self.thickness[group]
+                    reference = (thickness[:-1] + thickness[1:]) / 2
+                cuts = ((distance > (1 + gap) * reference).nonzero().flatten() + 1).tolist()
+            blocks.extend(group.tensor_split(cuts))
+
+        return blocks
+
+    def as_volume(self,
+        spacing: str | float = 'min',
+        preserve_tilt: bool = False,
+        angle: float | None = 1.0,
+        gap: float | None = 2.0,
+        coverage: bool = True) -> VolumeGeometry:
+        """
+        Compute a volume geometry that covers the series. The grid is aligned with
+        the largest block of slices (see `blocks`) and fit to the pixel centers of
+        every slice.
+
+        Args:
+            spacing (str or float, optional): Slice spacing of the grid, either a
+                value or the 'min', 'median', or 'max' slice distance of the block.
+            preserve_tilt (bool, optional): If True, the slice axis of the grid
+                follows the slice origins of the block instead of its normal, so
+                a tilted stack is kept as a sheared grid.
+            angle (float, optional): Maximum normal angle within a block.
+            gap (float, optional): Maximum relative gap within a block.
+            coverage (bool, optional): Whether the gap is relative to slice thickness.
+
+        Returns:
+            VolumeGeometry: Geometry of baseshape $(X, Y, N)$.
+        """
+        block = max(self.blocks(angle, gap, coverage), key=len)
+        normal = self.normals[block[0]]
+
+        if isinstance(spacing, str):
+            if spacing not in ('min', 'median', 'max'):
+                raise ValueError(f'unknown slice spacing \'{spacing}\'')
+            distance = (self.centers[block] @ normal).diff().abs()
+            spacing = getattr(distance, spacing)() if len(distance) > 0 else self.thickness[block[0]]
+
+        # step along the normal, or along the slice origins of a tilted block
+        axis = normal
+        if preserve_tilt and len(block) > 1:
+            axis = self.tensor[block[-1], :3, 3] - self.tensor[block[0], :3, 3]
+            axis = axis / (axis @ normal)
+
+        # align the grid with the first slice of the block
+        grid = self.tensor[block[0]].clone()
+        grid[:3, 2] = axis * spacing
+        grid = vx.AffineMatrix(grid)
+
+        # fit the extent to the corner pixel centers of every slice
+        x, y = self.baseshape[1] - 1, self.baseshape[2] - 1
+        corners = torch.tensor([[0, 0, 0], [x, 0, 0], [0, y, 0], [x, y, 0]], device=self.device).float()
+        points = corners @ self.tensor[:, :3, :3].transpose(1, 2) + self.tensor[:, None, :3, 3]
+        coords = grid.inverse().map(points.view(-1, 3))
+        minc = coords.amin(0)
+        baseshape = (coords.amax(0) - minc - 1e-4).ceil().int() + 1
+
+        matrix = grid @ vx.affine.translation_matrix(minc)
+        return VolumeGeometry(baseshape, matrix, slice_direction=2)
+
+    def zeros_like(self,
+        channels: int = 1,
+        dtype: torch.dtype | None = None) -> vx.Series:
+        """
+        Create a series of zeros.
+
+        Args:
+            channels (int, optional): Number of channels for the new series.
+            dtype (torch.dtype, optional): Target data type.
+
+        Returns:
+            Series: A new series instance filled with zeros.
+        """
+        shape = (channels, *self.baseshape)
+        return vx.Series(torch.zeros(shape, dtype=dtype, device=self.device), self)
+
+    def ones_like(self,
+        channels: int = 1,
+        dtype: torch.dtype | None = None) -> vx.Series:
+        """
+        Create a series of ones.
+
+        Args:
+            channels (int, optional): Number of channels for the new series.
+            dtype (torch.dtype, optional): Target data type.
+
+        Returns:
+            Series: A new series instance filled with ones.
+        """
+        shape = (channels, *self.baseshape)
+        return vx.Series(torch.ones(shape, dtype=dtype, device=self.device), self)
+
+    def full_like(self,
+        fill: float,
+        channels: int = 1,
+        dtype: torch.dtype | None = None) -> vx.Series:
+        """
+        Create a series filled with a specific value.
+
+        Args:
+            fill (float): The fill value.
+            channels (int, optional): Number of channels for the new series.
+            dtype (torch.dtype, optional): Target data type.
+
+        Returns:
+            Series: A new filled series instance.
+        """
+        shape = (channels, *self.baseshape)
+        return vx.Series(torch.full(shape, fill, dtype=dtype, device=self.device), self)
+
+    def rand_like(self,
+        channels: int = 1,
+        dtype: torch.dtype | None = None) -> vx.Series:
+        """
+        Create a series of random values. Values are sampled from a uniform
+        distribution on the interval [0, 1).
+
+        Args:
+            channels (int, optional): Number of channels for the new series.
+            dtype (torch.dtype, optional): Target data type.
+
+        Returns:
+            Series: A new random series instance.
+        """
+        shape = (channels, *self.baseshape)
+        return vx.Series(torch.rand(shape, dtype=dtype, device=self.device), self)
+
+    def randn_like(self,
+        channels: int = 1,
+        dtype: torch.dtype | None = None) -> vx.Series:
+        """
+        Create a series of random values. Values are sampled from a normal
+        distribution with mean 0 and variance 1.
+
+        Args:
+            channels (int, optional): Number of channels for the new series.
+            dtype (torch.dtype, optional): Target data type.
+
+        Returns:
+            Series: A new random series instance.
+        """
+        shape = (channels, *self.baseshape)
+        return vx.Series(torch.randn(shape, dtype=dtype, device=self.device), self)
+
+
+def cast_volume_geometry(obj) -> VolumeGeometry:
+    """
+    Cast an object to a VolumeGeometry.
 
     Args:
-        obj (Volume | AcquisitionGeometry | Warp): Object to cast.
+        obj (Volume | VolumeGeometry | Warp): Object to cast.
 
     Returns:
-        AcquisitionGeometry: The cast geometry.
+        VolumeGeometry: The cast geometry.
     """
-    if isinstance(obj, vx.AcquisitionGeometry):
+    if isinstance(obj, vx.VolumeGeometry):
         return obj
     elif isinstance(obj, (vx.Volume, vx.Warp)):
         return obj.geometry
     else:
-        raise ValueError(f'cannot cast {type(obj)} to AcquisitionGeometry')
+        raise ValueError(f'cannot cast {type(obj)} to VolumeGeometry')
+
+
+def cast_acquisition_geometry(obj) -> VolumeGeometry:
+    """
+    Deprecated alias of `cast_volume_geometry`.
+    """
+    warnings.warn('cast_acquisition_geometry() is deprecated, use cast_volume_geometry() instead',
+                  FutureWarning, stacklevel=2)
+    return cast_volume_geometry(obj)
 
 
 class Orientation:
@@ -1051,7 +1419,7 @@ def geometry_from_spacing(
     spacing: float | torch.Tensor,
     orientation: Orientation | str = 'RAS',
     space: vx.Space = 'world',
-    device: torch.device | None = None) -> AcquisitionGeometry:
+    device: torch.device | None = None) -> VolumeGeometry:
     """
     Construct an acquisition geometry with a given voxel spacing and anatomical
     orientation, centered at the world origin.
@@ -1069,7 +1437,7 @@ def geometry_from_spacing(
             device of the `spacing` tensor is used.
 
     Returns:
-        AcquisitionGeometry: Constructed geometry.
+        VolumeGeometry: Constructed geometry.
     """
     if not torch.is_tensor(spacing):
         spacing = torch.tensor(spacing, dtype=torch.float32)
@@ -1093,19 +1461,19 @@ def geometry_from_spacing(
     center = (torch.tensor(baseshape, device=device) - 1) / 2
     matrix[:3, -1] = -matrix[:3, :3] @ center
 
-    return AcquisitionGeometry(baseshape, matrix)
+    return VolumeGeometry(baseshape, matrix)
 
 
 def geometries_equal(
-    a: AcquisitionGeometry,
-    b: AcquisitionGeometry,
+    a: VolumeGeometry,
+    b: VolumeGeometry,
     tol: float = 1e-6) -> bool:
     """
     Check if two geometries are equal within a given tolerance.
 
     Args:
-        a (AcquisitionGeometry): First geometry to compare.
-        b (AcquisitionGeometry): Second geometry to compare.
+        a (VolumeGeometry): First geometry to compare.
+        b (VolumeGeometry): Second geometry to compare.
         tol (float, optional): Tolerance for matrix comparison.
 
     Returns:

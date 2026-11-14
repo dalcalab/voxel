@@ -64,7 +64,7 @@ def test_reorientation() -> None:
 def test_orientation_slice_direction() -> None:
 
     shape = (10, 20, 30)
-    geometry = vx.AcquisitionGeometry(shape, slice_direction=1)
+    geometry = vx.VolumeGeometry(shape, slice_direction=1)
     vol = vx.Volume(torch.ones(shape), geometry)
 
     # make sure the explicitly-set slice direction is propagated correctly

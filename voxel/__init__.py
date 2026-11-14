@@ -18,9 +18,12 @@ from .bounds import BoundingBox
 from .bounds import load_bounding_box
 
 from . import acquisition
+from .acquisition import VolumeGeometry
 from .acquisition import AcquisitionGeometry
+from .acquisition import SeriesGeometry
 from .acquisition import Orientation
 from .acquisition import cast_orientation
+from .acquisition import cast_volume_geometry
 from .acquisition import cast_acquisition_geometry
 from .acquisition import geometries_equal
 from .acquisition import geometry_from_spacing
@@ -29,9 +32,15 @@ from . import labels
 from .labels import Label
 from .labels import LabelLookup
 
+from . import spatial
+from .spatial import SpatialImage
+
 from . import volume
 from .volume import Volume
 from .volume import volumes_equal
+
+from . import series
+from .series import Series
 
 from . import resampling
 
@@ -60,6 +69,9 @@ from . import io
 from .io.volume import load_volume
 from .io.volume import save_volume
 from .io.volume import load_geometry
+from .io.series import load_series
+from .io.series import load_series_geometry
+from .io.series import save_series
 from .io.mesh import load_mesh
 from .io.mesh import save_mesh
 from .io.transform import load_transform

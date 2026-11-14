@@ -216,7 +216,7 @@ def test_sample_tensor(lead) -> None:
 
 def test_sample_tensor_nearest_and_integer_input() -> None:
     tensor = torch.arange(2 * 3 * 4 * 5).reshape(2, 3, 4, 5)
-    local = vx.AcquisitionGeometry(tensor.shape[1:]).grid('local')
+    local = vx.VolumeGeometry(tensor.shape[1:]).grid('local')
 
     # sampling an integer tensor at its own grid reproduces it, as floats
     sampled = vx.resampling.sample_tensor(tensor, local, mode='nearest')

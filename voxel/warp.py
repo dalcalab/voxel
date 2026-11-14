@@ -18,14 +18,14 @@ class VectorField(vx.Volume):
 
     def __init__(self,
         tensor: torch.Tensor | vx.Volume,
-        geometry: vx.AcquisitionGeometry | vx.AffineMatrix | None = None,
+        geometry: vx.VolumeGeometry | vx.AffineMatrix | None = None,
         space: vx.Space = None) -> None:
         """
         Args:
             tensor (Tensor or Volume): Vector data tensor of shape $(3, W, H, D)$,
                 or a 3-channel volume, whose geometry is adopted when `geometry`
                 is not explicitly provided.
-            geometry (AcquisitionGeometry or AffineMatrix, optional): Affine geometry
+            geometry (VolumeGeometry or AffineMatrix, optional): Affine geometry
                 or matrix representing the voxel-to-world coordinate transform.
             space (Space): The coordinate space of the vector values, either
                 'world' or 'voxel'. Required.
@@ -62,7 +62,7 @@ class VectorField(vx.Volume):
 
     def new(self,
         tensor: torch.Tensor,
-        geometry: vx.AcquisitionGeometry | None = None,
+        geometry: vx.VolumeGeometry | None = None,
         keep_labels: bool = True) -> VectorField | vx.Volume:
         """
         Construct a new instance with the provided tensor, preserving unchanged
@@ -71,7 +71,7 @@ class VectorField(vx.Volume):
 
         Args:
             tensor (Tensor): The new data tensor replacement.
-            geometry (AcquisitionGeometry, optional): The new geometry. If None,
+            geometry (VolumeGeometry, optional): The new geometry. If None,
                 the current geometry is propagated.
             keep_labels (bool, optional): Unused for vector fields. Present to
                 match the Volume interface.
@@ -111,7 +111,7 @@ class VectorField(vx.Volume):
         transform: vx.AnyTransform,
         mode: str = 'linear',
         padding_mode: str = 'zeros',
-        like: vx.Volume | vx.AcquisitionGeometry | None = None) -> VectorField | vx.Volume:
+        like: vx.Volume | vx.VolumeGeometry | None = None) -> VectorField | vx.Volume:
         """
         Apply a spatial transform to the field. An affine matrix moves the field along
         with the anatomy it deforms: the grid moves and the vectors turn and scale with
@@ -123,7 +123,7 @@ class VectorField(vx.Volume):
             mode (str, optional): Interpolation mode when resampling.
             padding_mode (str, optional): Padding mode for outside grid values
                 when resampling.
-            like (Volume or AcquisitionGeometry, optional): Geometry the result is
+            like (Volume or VolumeGeometry, optional): Geometry the result is
                 resampled onto.
 
         Returns:
@@ -144,13 +144,13 @@ class VectorField(vx.Volume):
         resampled = moved.in_space('world').resample_like(like, mode=mode, padding_mode=padding_mode)
         return resampled.in_space(self.space)
 
-    def as_warp(self, geometry: vx.AcquisitionGeometry = None) -> Warp:
+    def as_warp(self, geometry: vx.VolumeGeometry = None) -> Warp:
         """
         Convert to an absolute world-space coordinate warp, built as the
         identity grid displaced by the world-space vectors.
 
         Args:
-            geometry (AcquisitionGeometry, optional): Grid to express the warp
+            geometry (VolumeGeometry, optional): Grid to express the warp
                 on. Displacements are sampled there and vanish beyond the
                 field's extent. Defaults to the field's own grid.
 
@@ -276,12 +276,12 @@ class Warp:
     sampled (a pull-back mapping).
     """
 
-    def __init__(self, coordinates: torch.Tensor | vx.Volume, geometry: vx.AcquisitionGeometry = None):
+    def __init__(self, coordinates: torch.Tensor | vx.Volume, geometry: vx.VolumeGeometry = None):
         """
         Args:
             coordinates (Tensor or Volume): World coordinate tensor of shape
                 $(W, H, D, 3)$, or a 3-channel volume, whose geometry is adopted.
-            geometry (AcquisitionGeometry, optional): Geometry of the underlying
+            geometry (VolumeGeometry, optional): Geometry of the underlying
                 fixed-side grid domain.
         """
         if isinstance(coordinates, vx.Volume):

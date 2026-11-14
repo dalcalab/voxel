@@ -251,7 +251,7 @@ class BoundingBox:
 
     def geometry(self,
         spacing: float | torch.Tensor | None = None,
-        *components: float) -> vx.AcquisitionGeometry:
+        *components: float) -> vx.VolumeGeometry:
         """
         Construct an acquisition geometry from the bounding box.
 
@@ -262,7 +262,7 @@ class BoundingBox:
                 be passed as separate positional arguments, e.g. `geometry(1, 1, 2)`.
 
         Returns:
-            AcquisitionGeometry: Acquisition geometry.
+            VolumeGeometry: Acquisition geometry.
         """
         spacing = vx.arguments.merge_components(spacing, components)
         if spacing is None:
@@ -285,7 +285,7 @@ class BoundingBox:
         T[:3, :3] = self.rotation @ torch.diag(spacing)
         T[:3, 3] = self.center - self.rotation @ half
 
-        return vx.AcquisitionGeometry(baseshape, T)
+        return vx.VolumeGeometry(baseshape, T)
 
     def shift(self, delta: float | torch.Tensor, *components: float) -> BoundingBox:
         """
@@ -408,7 +408,7 @@ class BoundingBox:
         the current rotation.
 
         Args:
-            points (Tensor, BoundingBox, Mesh, or AcquisitionGeometry): Coordinate
+            points (Tensor, BoundingBox, Mesh, or VolumeGeometry): Coordinate
                 point cloud of shape (N, 3), or an object defining one.
 
         Returns:
@@ -416,7 +416,7 @@ class BoundingBox:
         """
         if isinstance(points, BoundingBox):
             points = points.corner_points()
-        elif isinstance(points, vx.AcquisitionGeometry):
+        elif isinstance(points, vx.VolumeGeometry):
             points = points.bounds().corner_points()
         elif isinstance(points, vx.Mesh):
             points = points.vertices

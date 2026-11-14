@@ -169,7 +169,7 @@ def test_snapshot_validation(volume) -> None:
 def aligned() -> vx.Volume:
     # an isotropic RAS volume, so that with res matching the grid size the
     # projection samples land exactly on voxel centers
-    return vx.AcquisitionGeometry((12, 12, 12)).rand_like(channels=2)
+    return vx.VolumeGeometry((12, 12, 12)).rand_like(channels=2)
 
 
 def to_image(reduced: torch.Tensor) -> torch.Tensor:

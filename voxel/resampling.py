@@ -35,7 +35,7 @@ def sample_tensor(
     Args:
         tensor (Tensor): Source features of shape $(C, W, H, D)$.
         local (Tensor): Local sampling coordinates of shape $(..., 3)$, e.g. from
-            `AcquisitionGeometry.grid('local')` or `local_coordinate_transform`.
+            `VolumeGeometry.grid('local')` or `local_coordinate_transform`.
         mode (str, optional): Interpolation mode, 'linear' or 'nearest'.
         padding_mode (str, optional): Out-of-bounds handling, 'zeros', 'border'
             or 'reflection'.

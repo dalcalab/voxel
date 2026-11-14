@@ -46,7 +46,7 @@ def load_volume(filename: os.PathLike, fmt: str | None = None) -> vx.Volume:
     return _find_read_protocol(filename, fmt)().load(filename)
 
 
-def load_geometry(filename: os.PathLike, fmt: str | None = None) -> vx.AcquisitionGeometry:
+def load_geometry(filename: os.PathLike, fmt: str | None = None) -> vx.VolumeGeometry:
     """
     Load only the acquisition geometry from a volume file, without reading
     voxel data into memory. Supported for nifti and nrrd files.
@@ -57,7 +57,7 @@ def load_geometry(filename: os.PathLike, fmt: str | None = None) -> vx.Acquisiti
             determined by the file extension.
 
     Returns:
-        AcquisitionGeometry: The loaded geometry.
+        VolumeGeometry: The loaded geometry.
     """
     return _find_read_protocol(filename, fmt)().load_geometry(filename)
 
@@ -171,7 +171,21 @@ class NiftiArrayIO(IOProtocol):
             return None
         return lookup
 
-    def _geometry_from_nifti(self, nii) -> vx.AcquisitionGeometry:
+    def _series_from_nifti(self, nii) -> torch.Tensor | None:
+        """
+        Parse the slice matrices of a series from the header extensions of a
+        loaded nibabel image, returning None if the image does not hold a series.
+        """
+        for ext in nii.header.extensions:
+            try:
+                data = json.loads(ext.get_content())
+            except (ValueError, TypeError):
+                continue
+            if isinstance(data, dict) and 'series' in data:
+                return torch.tensor(data['series'])
+        return None
+
+    def _geometry_from_nifti(self, nii) -> vx.VolumeGeometry:
         """
         Build an acquisition geometry from a loaded nibabel image, reconciling
         explicit header spacing with the affine and caching the header reference.
@@ -181,10 +195,13 @@ class NiftiArrayIO(IOProtocol):
             nii (Nifti1Image): The nibabel image to extract geometry from.
 
         Returns:
-            AcquisitionGeometry: The extracted geometry.
+            VolumeGeometry: The extracted geometry.
         """
+        if self._series_from_nifti(nii) is not None:
+            raise ValueError('nifti file holds a series, not a volume, and must be read with load_series()')
+
         baseshape = tuple(int(d) for d in nii.header['dim'][1:4])
-        geometry = vx.AcquisitionGeometry(baseshape, torch.from_numpy(nii.affine))
+        geometry = vx.VolumeGeometry(baseshape, torch.from_numpy(nii.affine))
 
         #
         spacing = torch.from_numpy(nii.header['pixdim'][1:4])
@@ -205,7 +222,7 @@ class NiftiArrayIO(IOProtocol):
         geometry.reference['nii'] = NiftiHeaderReference(nii)
         return geometry
 
-    def load_geometry(self, filename: os.PathLike) -> vx.AcquisitionGeometry:
+    def load_geometry(self, filename: os.PathLike) -> vx.VolumeGeometry:
         """
         Read only the acquisition geometry from a Nifti file header, without
         loading voxel data.
@@ -214,7 +231,7 @@ class NiftiArrayIO(IOProtocol):
             filename (PathLike): The path to the Nifti file to read.
 
         Returns:
-            AcquisitionGeometry: The loaded geometry.
+            VolumeGeometry: The loaded geometry.
         """
         return self._geometry_from_nifti(self.nib.load(filename))
 
@@ -229,6 +246,7 @@ class NiftiArrayIO(IOProtocol):
             Volume: The loaded volume.
         """
         nii = self.nib.load(filename)
+        geometry = self._geometry_from_nifti(nii)
         array = np.asanyarray(nii.dataobj)
 
         # not supported by torch
@@ -240,7 +258,7 @@ class NiftiArrayIO(IOProtocol):
             features = features.moveaxis(-1, 0)
 
         #
-        volume = vx.Volume(features, self._geometry_from_nifti(nii))
+        volume = vx.Volume(features, geometry)
 
         # read an embedded label lookup table, if present
         for ext in nii.header.extensions:
@@ -452,7 +470,7 @@ class NrrdArrayIO(IOProtocol):
             raise ImportError('the `pynrrd` python package must be installed for nrrd volume IO')
         self.nrrd = nrrd
 
-    def _geometry_from_header(self, header) -> vx.AcquisitionGeometry:
+    def _geometry_from_header(self, header) -> vx.VolumeGeometry:
         """
         Build an acquisition geometry from a parsed nrrd header dictionary,
         validating that it describes a supported 3D spatial volume.
@@ -461,7 +479,7 @@ class NrrdArrayIO(IOProtocol):
             header (dict): The parsed nrrd header.
 
         Returns:
-            AcquisitionGeometry: The extracted geometry.
+            VolumeGeometry: The extracted geometry.
         """
         baseshape = tuple(int(s) for s in header['sizes'])
         kinds = header.get('kinds', ['domain'] * len(baseshape))
@@ -490,9 +508,9 @@ class NrrdArrayIO(IOProtocol):
             if c in 'lpi':
                 affine[i] *= -1
 
-        return vx.AcquisitionGeometry(baseshape, torch.from_numpy(affine))
+        return vx.VolumeGeometry(baseshape, torch.from_numpy(affine))
 
-    def load_geometry(self, filename: os.PathLike) -> vx.AcquisitionGeometry:
+    def load_geometry(self, filename: os.PathLike) -> vx.VolumeGeometry:
         """
         Read only the acquisition geometry from a nrrd file header, without
         loading voxel data.
@@ -501,7 +519,7 @@ class NrrdArrayIO(IOProtocol):
             filename (PathLike): The path to the nrrd file to read.
 
         Returns:
-            AcquisitionGeometry: The loaded geometry.
+            VolumeGeometry: The loaded geometry.
         """
         return self._geometry_from_header(self.nrrd.read_header(str(filename)))
 

@@ -7,7 +7,7 @@ def seed_volume(baseshape: tuple = (9, 9, 9)) -> vx.Volume:
     """
     Volume with a single nonzero seed voxel at the grid center.
     """
-    volume = vx.AcquisitionGeometry(baseshape).zeros_like()
+    volume = vx.VolumeGeometry(baseshape).zeros_like()
     center = [s // 2 for s in baseshape]
     volume.tensor[0, center[0], center[1], center[2]] = 1
     return volume
@@ -18,7 +18,7 @@ def two_blob_volume() -> vx.Volume:
     Volume with a small 8-voxel blob (first in scan order) and a large
     125-voxel blob.
     """
-    volume = vx.AcquisitionGeometry((12, 12, 12)).zeros_like()
+    volume = vx.VolumeGeometry((12, 12, 12)).zeros_like()
     volume.tensor[0, 1:3, 1:3, 1:3] = 1
     volume.tensor[0, 5:10, 5:10, 5:10] = 1
     return volume
@@ -28,7 +28,7 @@ def hollow_cube_volume() -> vx.Volume:
     """
     Volume with a 5^3 cube shell enclosing a 3^3 cavity.
     """
-    volume = vx.AcquisitionGeometry((9, 9, 9)).zeros_like()
+    volume = vx.VolumeGeometry((9, 9, 9)).zeros_like()
     volume.tensor[0, 2:7, 2:7, 2:7] = 1
     volume.tensor[0, 3:6, 3:6, 3:6] = 0
     return volume
@@ -58,19 +58,19 @@ def test_dilate_grows_seed() -> None:
 def test_erode_shrinks_and_border() -> None:
 
     # a 5^3 cube erodes to its inner 3^3 core
-    cube = vx.AcquisitionGeometry((9, 9, 9)).zeros_like()
+    cube = vx.VolumeGeometry((9, 9, 9)).zeros_like()
     cube.tensor[0, 2:7, 2:7, 2:7] = 1
     eroded = vx.morphology.erode(cube)
     assert int(eroded.tensor.sum()) == 27
     assert bool((eroded.tensor[0, 3:6, 3:6, 3:6] == 1).all())
 
     # voxels beyond the grid are background, so a full volume erodes inward
-    full = vx.AcquisitionGeometry((5, 5, 5)).ones_like()
+    full = vx.VolumeGeometry((5, 5, 5)).ones_like()
     assert int(vx.morphology.erode(full).tensor.sum()) == 27
 
 
 def test_erode_dilate_roundtrip() -> None:
-    cube = vx.AcquisitionGeometry((9, 9, 9)).zeros_like()
+    cube = vx.VolumeGeometry((9, 9, 9)).zeros_like()
     cube.tensor[0, 2:7, 2:7, 2:7] = 1
     for connectivity in (1, 2, 3):
         roundtrip = vx.morphology.erode(vx.morphology.dilate(cube, connectivity=connectivity),
@@ -81,7 +81,7 @@ def test_erode_dilate_roundtrip() -> None:
 def test_close_fills_gaps() -> None:
 
     # closing fills a small internal hole and restores the original shape
-    holey = vx.AcquisitionGeometry((9, 9, 9)).zeros_like()
+    holey = vx.VolumeGeometry((9, 9, 9)).zeros_like()
     holey.tensor[0, 2:7, 2:7, 2:7] = 1
     holey.tensor[0, 4, 4, 4] = 0
     closed = vx.morphology.close(holey)
@@ -93,7 +93,7 @@ def test_open_removes_specks() -> None:
 
     # opening removes an isolated voxel while preserving the cube (corner
     # connectivity keeps the cube edges exact through the round trip)
-    speckled = vx.AcquisitionGeometry((11, 11, 11)).zeros_like()
+    speckled = vx.VolumeGeometry((11, 11, 11)).zeros_like()
     speckled.tensor[0, 3:8, 3:8, 3:8] = 1
     speckled.tensor[0, 0, 0, 0] = 1
     opened = vx.morphology.open(speckled, connectivity=3)
@@ -104,7 +104,7 @@ def test_open_removes_specks() -> None:
 def test_iso_thresh() -> None:
 
     # anisotropic geometry with a slice spacing 4x the in-plane spacing
-    geometry = vx.AcquisitionGeometry((9, 9, 9), vx.affine.compose_affine(scale=(1.0, 1, 4)))
+    geometry = vx.VolumeGeometry((9, 9, 9), vx.affine.compose_affine(scale=(1.0, 1, 4)))
     assert geometry.slice_direction == 2
     seed = geometry.zeros_like()
     seed.tensor[0, 4, 4, 4] = 1
@@ -145,7 +145,7 @@ def test_connected_components() -> None:
     assert int(largest.tensor.sum()) == 125
 
     # diagonal neighbors merge only with corner connectivity
-    diagonal = vx.AcquisitionGeometry((4, 4, 4)).zeros_like()
+    diagonal = vx.VolumeGeometry((4, 4, 4)).zeros_like()
     diagonal.tensor[0, 0, 0, 0] = 1
     diagonal.tensor[0, 1, 1, 1] = 1
     assert int(vx.morphology.connected_components(diagonal).max()) == 2
@@ -196,7 +196,7 @@ def test_fill_holes() -> None:
 
 
 def test_volume_wrappers() -> None:
-    cube = vx.AcquisitionGeometry((9, 9, 9)).zeros_like()
+    cube = vx.VolumeGeometry((9, 9, 9)).zeros_like()
     cube.tensor[0, 2:7, 2:7, 2:7] = 1
     cube.tensor[0, 4, 4, 4] = 0
     assert torch.equal(cube.dilate(2, connectivity=2).tensor,
