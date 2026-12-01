@@ -145,58 +145,58 @@ def test_vector_field_saves_as_volume(tmp_path) -> None:
     assert not isinstance(loaded, vx.VectorField)
 
 
-def test_series_nifti(tmp_path, multichannel_volume) -> None:
+def test_slice_stack_nifti(tmp_path, multichannel_volume) -> None:
     nib = pytest.importorskip('nibabel')
 
     # unevenly spaced slices cannot be represented by a single affine
-    series = multichannel_volume.as_series(2)[:, [0, 1, 2, 5, 6, 9]]
-    path = tmp_path / 'image.series.nii.gz'
-    series.save(path)
+    stack = multichannel_volume.as_slice_stack(2)[:, [0, 1, 2, 5, 6, 9]]
+    path = tmp_path / 'image.stack.nii.gz'
+    stack.save(path)
 
-    loaded = vx.load_series(path)
-    assert torch.equal(loaded.tensor, series.tensor)
-    assert torch.equal(loaded.geometry.tensor, series.geometry.tensor)
+    loaded = vx.load_slice_stack(path)
+    assert torch.equal(loaded.tensor, stack.tensor)
+    assert torch.equal(loaded.geometry.tensor, stack.geometry.tensor)
 
     # the geometry can be read from the header alone
-    geometry = vx.load_series_geometry(path)
-    assert geometry.baseshape == series.baseshape
-    assert torch.equal(geometry.tensor, series.geometry.tensor)
+    geometry = vx.load_slice_stack_geometry(path)
+    assert geometry.baseshape == stack.baseshape
+    assert torch.equal(geometry.tensor, stack.geometry.tensor)
 
     # other software sees an unoriented stack of slices
     nii = nib.load(path)
     assert nii.shape == (10, 12, 6, 3)
     assert nii.header['qform_code'] == 0 and nii.header['sform_code'] == 0
 
-    # a series is never read as a volume, nor a volume as a series
+    # a slice stack is never read as a volume, nor a volume as a slice stack
     with pytest.raises(ValueError):
         vx.load_volume(path)
     with pytest.raises(ValueError):
         vx.load_geometry(path)
     multichannel_volume.save(tmp_path / 'volume.nii.gz')
     with pytest.raises(ValueError):
-        vx.load_series(tmp_path / 'volume.nii.gz', fmt='nifti')
+        vx.load_slice_stack(tmp_path / 'volume.nii.gz', fmt='nifti')
     with pytest.raises(ValueError):
-        vx.load_series_geometry(tmp_path / 'volume.nii.gz', fmt='nifti')
+        vx.load_slice_stack_geometry(tmp_path / 'volume.nii.gz', fmt='nifti')
 
-    # the series extension is required
+    # the slice stack extension is required
     with pytest.raises(ValueError):
-        series.save(tmp_path / 'image.nii.gz')
+        stack.save(tmp_path / 'image.nii.gz')
 
 
-def test_series_nifti_labels(tmp_path, small_volume) -> None:
+def test_slice_stack_nifti_labels(tmp_path, small_volume) -> None:
     pytest.importorskip('nibabel')
     labels = vx.LabelLookup({1: vx.Label('one', (1, 0, 0)), 2: vx.Label('two')})
-    series = (small_volume * 3).int().as_series(0)
-    series.labels = labels
-    series.save(tmp_path / 'labels.series.nii')
+    stack = (small_volume * 3).int().as_slice_stack(0)
+    stack.labels = labels
+    stack.save(tmp_path / 'labels.stack.nii')
 
-    # a single-channel label series keeps its data type and lookup table
-    loaded = vx.load_series(tmp_path / 'labels.series.nii')
-    assert loaded.shape == series.shape
+    # a single-channel label slice stack keeps its data type and lookup table
+    loaded = vx.load_slice_stack(tmp_path / 'labels.stack.nii')
+    assert loaded.shape == stack.shape
     assert loaded.dtype == torch.int32
-    assert torch.equal(loaded.tensor, series.tensor)
+    assert torch.equal(loaded.tensor, stack.tensor)
     assert loaded.labels == labels
 
     # boolean data is stored as integers
-    (series > 0).save(tmp_path / 'mask.series.nii.gz')
-    assert torch.equal(vx.load_series(tmp_path / 'mask.series.nii.gz').tensor, (series > 0).tensor.to(torch.uint8))
+    (stack > 0).save(tmp_path / 'mask.stack.nii.gz')
+    assert torch.equal(vx.load_slice_stack(tmp_path / 'mask.stack.nii.gz').tensor, (stack > 0).tensor.to(torch.uint8))

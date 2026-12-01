@@ -171,18 +171,18 @@ class NiftiArrayIO(IOProtocol):
             return None
         return lookup
 
-    def _series_from_nifti(self, nii) -> torch.Tensor | None:
+    def _slice_stack_from_nifti(self, nii) -> torch.Tensor | None:
         """
-        Parse the slice matrices of a series from the header extensions of a
-        loaded nibabel image, returning None if the image does not hold a series.
+        Parse the slice matrices of a slice stack from the header extensions of a
+        loaded nibabel image, returning None if the image does not hold a slice stack.
         """
         for ext in nii.header.extensions:
             try:
                 data = json.loads(ext.get_content())
             except (ValueError, TypeError):
                 continue
-            if isinstance(data, dict) and 'series' in data:
-                return torch.tensor(data['series'])
+            if isinstance(data, dict) and 'stack' in data:
+                return torch.tensor(data['stack'])
         return None
 
     def _geometry_from_nifti(self, nii) -> vx.VolumeGeometry:
@@ -197,8 +197,8 @@ class NiftiArrayIO(IOProtocol):
         Returns:
             VolumeGeometry: The extracted geometry.
         """
-        if self._series_from_nifti(nii) is not None:
-            raise ValueError('nifti file holds a series, not a volume, and must be read with load_series()')
+        if self._slice_stack_from_nifti(nii) is not None:
+            raise ValueError('nifti file holds a slice stack, not a volume, and must be read with load_slice_stack()')
 
         baseshape = tuple(int(d) for d in nii.header['dim'][1:4])
         geometry = vx.VolumeGeometry(baseshape, torch.from_numpy(nii.affine))

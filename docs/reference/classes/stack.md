@@ -1,5 +1,5 @@
-# Series
+# SliceStack
 
-::: voxel.Series
+::: voxel.SliceStack
     options:
       inherited_members: true

@@ -939,10 +939,10 @@ class AcquisitionGeometry(VolumeGeometry):
         super().__init__(*args, **kwargs)
 
 
-class SeriesGeometry:
+class SliceStackGeometry:
     """
     Geometry representing the linear relationship between the slice coordinates
-    of an image series and a three-dimensional world space. Every slice carries
+    of a slice stack and a three-dimensional world space. Every slice carries
     its own matrix, so the slices need not form a uniform grid.
     """
 
@@ -952,7 +952,7 @@ class SeriesGeometry:
         device: torch.device | None = None) -> None:
         """
         Args:
-            baseshape (Size): The $(N, X, Y)$ shape of the series.
+            baseshape (Size): The $(N, X, Y)$ shape of the slice stack.
             matrices (Tensor, optional): Slice-to-world matrices of shape $(N, 4, 4)$.
                 Each is the voxel-to-world transform of a slice as a single-slice
                 volume, with the third column spanning the slice thickness. If None,
@@ -991,7 +991,7 @@ class SeriesGeometry:
     @property
     def baseshape(self) -> torch.Size:
         """
-        The $(N, X, Y)$ shape of the series.
+        The $(N, X, Y)$ shape of the slice stack.
         """
         return self._baseshape
 
@@ -1027,31 +1027,31 @@ class SeriesGeometry:
         center = (torch.tensor(self.baseshape[1:], device=self.device) - 1) / 2
         return self.tensor[:, :3, :2] @ center + self.tensor[:, :3, 3]
 
-    def detach(self) -> SeriesGeometry:
+    def detach(self) -> SliceStackGeometry:
         """
         Detach the matrix tensor from the current computational graph.
         """
-        return SeriesGeometry(self.baseshape, self.tensor.detach())
+        return SliceStackGeometry(self.baseshape, self.tensor.detach())
 
-    def to(self, device: torch.device) -> SeriesGeometry:
+    def to(self, device: torch.device) -> SliceStackGeometry:
         """
         Move the matrix tensor to a device.
         """
-        return SeriesGeometry(self.baseshape, self.tensor.to(device))
+        return SliceStackGeometry(self.baseshape, self.tensor.to(device))
 
-    def cuda(self) -> SeriesGeometry:
+    def cuda(self) -> SliceStackGeometry:
         """
         Move the matrix tensor to the GPU.
         """
-        return SeriesGeometry(self.baseshape, self.tensor.cuda())
+        return SliceStackGeometry(self.baseshape, self.tensor.cuda())
 
-    def cpu(self) -> SeriesGeometry:
+    def cpu(self) -> SliceStackGeometry:
         """
         Move the matrix tensor to the CPU.
         """
-        return SeriesGeometry(self.baseshape, self.tensor.cpu())
+        return SliceStackGeometry(self.baseshape, self.tensor.cpu())
 
-    def transform(self, affine: vx.AffineMatrix) -> SeriesGeometry:
+    def transform(self, affine: vx.AffineMatrix) -> SliceStackGeometry:
         """
         Apply a world-space affine transform to every slice.
 
@@ -1059,10 +1059,10 @@ class SeriesGeometry:
             affine (AffineMatrix): Transform to apply.
 
         Returns:
-            SeriesGeometry: The transformed geometry.
+            SliceStackGeometry: The transformed geometry.
         """
         matrix = vx.AffineMatrix(affine).tensor.to(self.device)
-        return SeriesGeometry(self.baseshape, matrix @ self.tensor)
+        return SliceStackGeometry(self.baseshape, matrix @ self.tensor)
 
     @vx.caching.cached
     def step(self) -> torch.Tensor:
@@ -1077,7 +1077,7 @@ class SeriesGeometry:
     def is_uniform(self, tol: float = 1e-4) -> bool:
         """
         Determine if the slices form a regular grid in order, sharing their in-plane
-        axes with evenly spaced origins. Such a series is equivalent to a volume
+        axes with evenly spaced origins. Such a slice stack is equivalent to a volume
         with `step` as its slice axis, whatever the slice thickness.
 
         Args:
@@ -1097,9 +1097,9 @@ class SeriesGeometry:
         gap: float | None = 2.0,
         coverage: bool = True) -> list[torch.Tensor]:
         """
-        Group the slices into blocks that can each be treated as a single stack.
+        Group the slices into uniform blocks that can each be treated as a volume.
         A block holds slices on parallel planes with no large gap between neighbors.
-        Slices are grouped regardless of their order in the series.
+        Slices are grouped regardless of their order in the slice stack.
 
         Args:
             angle (float, optional): Maximum angle in degrees between the normal of
@@ -1132,7 +1132,7 @@ class SeriesGeometry:
             group = group[order]
             distance = position.diff()
             if (distance < 1e-4).any():
-                raise ValueError('cannot group a series with multiple slices at the same position')
+                raise ValueError('cannot group a slice stack with multiple slices at the same position')
 
             # cut wherever neighboring slices are too far apart
             cuts = []
@@ -1153,7 +1153,7 @@ class SeriesGeometry:
         gap: float | None = 2.0,
         coverage: bool = True) -> VolumeGeometry:
         """
-        Compute a volume geometry that covers the series. The grid is aligned with
+        Compute a volume geometry that covers the slice stack. The grid is aligned with
         the largest block of slices (see `blocks`) and fit to the pixel centers of
         every slice.
 
@@ -1162,7 +1162,7 @@ class SeriesGeometry:
                 value or the 'min', 'median', or 'max' slice distance of the block.
             preserve_tilt (bool, optional): If True, the slice axis of the grid
                 follows the slice origins of the block instead of its normal, so
-                a tilted stack is kept as a sheared grid.
+                a tilted block is kept as a sheared grid.
             angle (float, optional): Maximum normal angle within a block.
             gap (float, optional): Maximum relative gap within a block.
             coverage (bool, optional): Whether the gap is relative to slice thickness.
@@ -1203,87 +1203,87 @@ class SeriesGeometry:
 
     def zeros_like(self,
         channels: int = 1,
-        dtype: torch.dtype | None = None) -> vx.Series:
+        dtype: torch.dtype | None = None) -> vx.SliceStack:
         """
-        Create a series of zeros.
+        Create a slice stack of zeros.
 
         Args:
-            channels (int, optional): Number of channels for the new series.
+            channels (int, optional): Number of channels for the new slice stack.
             dtype (torch.dtype, optional): Target data type.
 
         Returns:
-            Series: A new series instance filled with zeros.
+            SliceStack: A new slice stack instance filled with zeros.
         """
         shape = (channels, *self.baseshape)
-        return vx.Series(torch.zeros(shape, dtype=dtype, device=self.device), self)
+        return vx.SliceStack(torch.zeros(shape, dtype=dtype, device=self.device), self)
 
     def ones_like(self,
         channels: int = 1,
-        dtype: torch.dtype | None = None) -> vx.Series:
+        dtype: torch.dtype | None = None) -> vx.SliceStack:
         """
-        Create a series of ones.
+        Create a slice stack of ones.
 
         Args:
-            channels (int, optional): Number of channels for the new series.
+            channels (int, optional): Number of channels for the new slice stack.
             dtype (torch.dtype, optional): Target data type.
 
         Returns:
-            Series: A new series instance filled with ones.
+            SliceStack: A new slice stack instance filled with ones.
         """
         shape = (channels, *self.baseshape)
-        return vx.Series(torch.ones(shape, dtype=dtype, device=self.device), self)
+        return vx.SliceStack(torch.ones(shape, dtype=dtype, device=self.device), self)
 
     def full_like(self,
         fill: float,
         channels: int = 1,
-        dtype: torch.dtype | None = None) -> vx.Series:
+        dtype: torch.dtype | None = None) -> vx.SliceStack:
         """
-        Create a series filled with a specific value.
+        Create a slice stack filled with a specific value.
 
         Args:
             fill (float): The fill value.
-            channels (int, optional): Number of channels for the new series.
+            channels (int, optional): Number of channels for the new slice stack.
             dtype (torch.dtype, optional): Target data type.
 
         Returns:
-            Series: A new filled series instance.
+            SliceStack: A new filled slice stack instance.
         """
         shape = (channels, *self.baseshape)
-        return vx.Series(torch.full(shape, fill, dtype=dtype, device=self.device), self)
+        return vx.SliceStack(torch.full(shape, fill, dtype=dtype, device=self.device), self)
 
     def rand_like(self,
         channels: int = 1,
-        dtype: torch.dtype | None = None) -> vx.Series:
+        dtype: torch.dtype | None = None) -> vx.SliceStack:
         """
-        Create a series of random values. Values are sampled from a uniform
+        Create a slice stack of random values. Values are sampled from a uniform
         distribution on the interval [0, 1).
 
         Args:
-            channels (int, optional): Number of channels for the new series.
+            channels (int, optional): Number of channels for the new slice stack.
             dtype (torch.dtype, optional): Target data type.
 
         Returns:
-            Series: A new random series instance.
+            SliceStack: A new random slice stack instance.
         """
         shape = (channels, *self.baseshape)
-        return vx.Series(torch.rand(shape, dtype=dtype, device=self.device), self)
+        return vx.SliceStack(torch.rand(shape, dtype=dtype, device=self.device), self)
 
     def randn_like(self,
         channels: int = 1,
-        dtype: torch.dtype | None = None) -> vx.Series:
+        dtype: torch.dtype | None = None) -> vx.SliceStack:
         """
-        Create a series of random values. Values are sampled from a normal
+        Create a slice stack of random values. Values are sampled from a normal
         distribution with mean 0 and variance 1.
 
         Args:
-            channels (int, optional): Number of channels for the new series.
+            channels (int, optional): Number of channels for the new slice stack.
             dtype (torch.dtype, optional): Target data type.
 
         Returns:
-            Series: A new random series instance.
+            SliceStack: A new random slice stack instance.
         """
         shape = (channels, *self.baseshape)
-        return vx.Series(torch.randn(shape, dtype=dtype, device=self.device), self)
+        return vx.SliceStack(torch.randn(shape, dtype=dtype, device=self.device), self)
 
 
 def cast_volume_geometry(obj) -> VolumeGeometry:

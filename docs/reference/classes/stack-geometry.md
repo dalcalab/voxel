@@ -1,0 +1,3 @@
+# SliceStackGeometry
+
+::: voxel.SliceStackGeometry

@@ -55,8 +55,8 @@ nav:
       - Classes:
           - Volume: reference/classes/volume.md
           - VolumeGeometry: reference/classes/volume-geometry.md
-          - Series: reference/classes/series.md
-          - SeriesGeometry: reference/classes/series-geometry.md
+          - SliceStack: reference/classes/stack.md
+          - SliceStackGeometry: reference/classes/stack-geometry.md
           - SpatialImage: reference/classes/spatial-image.md
           - Orientation: reference/classes/orientation.md
           - AffineMatrix: reference/classes/affine-matrix.md

@@ -4,11 +4,11 @@
 
 ::: voxel.load_geometry
 
-::: voxel.load_series
+::: voxel.load_slice_stack
 
-::: voxel.save_series
+::: voxel.save_slice_stack
 
-::: voxel.load_series_geometry
+::: voxel.load_slice_stack_geometry
 
 ::: voxel.load_mesh
 

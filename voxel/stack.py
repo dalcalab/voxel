@@ -1,5 +1,5 @@
 """
-Methods related to a series of image slices with a world-space geometry.
+Methods related to a stack of image slices with a world-space geometry.
 """
 
 from __future__ import annotations
@@ -9,11 +9,11 @@ import torch
 import voxel as vx
 
 
-class Series(vx.SpatialImage):
+class SliceStack(vx.SpatialImage):
     """
-    A multi-channel series of image slices with a world-space representation.
+    A multi-channel stack of image slices with a world-space representation.
 
-    The series tensor has dimensions $(C, N, X, Y)$ where $C$ is the number of
+    The slice stack tensor has dimensions $(C, N, X, Y)$ where $C$ is the number of
     feature channels, $N$ is the number of slices, and $X, Y$ are the in-plane
     dimensions. Each slice is positioned independently in world space, so the
     slices need not form a uniform grid.
@@ -21,70 +21,70 @@ class Series(vx.SpatialImage):
 
     def __init__(self,
         tensor: torch.Tensor,
-        geometry: vx.SeriesGeometry | torch.Tensor | None = None,
+        geometry: vx.SliceStackGeometry | torch.Tensor | None = None,
         labels: vx.LabelLookup | None = None) -> None:
         """
         Args:
             tensor (Tensor): Image data tensor of shape $(C, N, X, Y)$ or $(N, X, Y)$.
-            geometry (SeriesGeometry or Tensor, optional): Series geometry or
+            geometry (SliceStackGeometry or Tensor, optional): SliceStack geometry or
                 slice-to-world matrices of shape $(N, 4, 4)$. If None, the slices
                 form a unit-spaced stack centered at the world origin.
             labels (LabelLookup, optional): A lookup table annotating the integer
-                values of a label-mapped series with names and colors.
+                values of a label-mapped slice stack with names and colors.
         """
         super().__init__(tensor, geometry, labels)
 
     @property
-    def geometry(self) -> vx.SeriesGeometry:
+    def geometry(self) -> vx.SliceStackGeometry:
         """
-        The series geometry representing the transformation of each slice
+        The slice stack geometry representing the transformation of each slice
         from voxel-center coordinates to world-space (or scanner) coordinates.
         """
         return self._geometry
 
     @geometry.setter
-    def geometry(self, geometry: vx.SeriesGeometry):
-        if not isinstance(geometry, vx.SeriesGeometry):
-            geometry = vx.SeriesGeometry(self.baseshape, geometry, device=self.device)
+    def geometry(self, geometry: vx.SliceStackGeometry):
+        if not isinstance(geometry, vx.SliceStackGeometry):
+            geometry = vx.SliceStackGeometry(self.baseshape, geometry, device=self.device)
         elif geometry.baseshape != self.baseshape:
-            raise ValueError(f'series geometry shape {tuple(geometry.baseshape)} must '
+            raise ValueError(f'slice stack geometry shape {tuple(geometry.baseshape)} must '
                              f'match the image base shape {tuple(self.baseshape)}')
         self._geometry = geometry
 
     def save(self, filename: os.PathLike, fmt: str | None = None) -> None:
         """
-        Save the series to a file.
+        Save the slice stack to a file.
 
         Args:
             filename (PathLike): The path to the file to save.
             fmt (str, optional): The format of the file. If None, the format is
                 determined by the file extension.
         """
-        vx.save_series(self, filename, fmt=fmt)
+        vx.save_slice_stack(self, filename, fmt=fmt)
 
     @property
     def num_slices(self) -> int:
         """
-        The number of slices (the second series dimension size).
+        The number of slices (the second slice stack dimension size).
         """
         return self.tensor.shape[1]
 
-    def crop(self, cropping: tuple) -> Series:
+    def crop(self, cropping: tuple) -> SliceStack:
         """
-        Crop the series with a slicing tuple, which selects slices along the
+        Crop the slice stack with a slicing tuple, which selects slices along the
         slice dimension and crops within the plane.
 
         Args:
             cropping (tuple): Slices over the $(C, N, X, Y)$ dimensions.
 
         Returns:
-            Series: The cropped series instance.
+            SliceStack: The cropped slice stack instance.
         """
         if not isinstance(cropping, tuple):
             cropping = (cropping,)
         expanded = vx.slicing.expand_slicing(cropping, 4)
         if any(isinstance(s, int) for s in expanded[1:]):
-            raise ValueError('cannot remove a spatial dimension when cropping a series')
+            raise ValueError('cannot remove a spatial dimension when cropping a slice stack')
         cropped = self.tensor[expanded]
 
         # shift and scale the in-plane coordinates of the selected slices
@@ -94,31 +94,31 @@ class Series(vx.SpatialImage):
         if stride is not None:
             trf[[0, 1], [0, 1]] = stride.float().to(self.device)
         matrices = self.geometry.tensor[expanded[1]] @ trf
-        return self.new(cropped, vx.SeriesGeometry(cropped.shape[-3:], matrices))
+        return self.new(cropped, vx.SliceStackGeometry(cropped.shape[-3:], matrices))
 
-    def transform(self, transform: vx.AffineMatrix) -> Series:
+    def transform(self, transform: vx.AffineMatrix) -> SliceStack:
         """
-        Apply a world-space affine transform to the series. This only moves the
+        Apply a world-space affine transform to the slice stack. This only moves the
         slice geometries, never the image data. Deformations are not supported.
 
         Args:
             transform (AffineMatrix): Transform to apply.
 
         Returns:
-            Series: Transformed series.
+            SliceStack: Transformed slice stack.
         """
         if isinstance(transform, vx.TransformSeries):
             transform = transform.condense()
         if not isinstance(transform, (vx.AffineMatrix, torch.Tensor)):
-            raise TypeError(f'cannot transform a series by a {type(transform).__name__}')
+            raise TypeError(f'cannot transform a slice stack by a {type(transform).__name__}')
         return self.new(self.tensor, self.geometry.transform(transform))
 
     def split(self,
         angle: float | None = 1.0,
         gap: float | None = 2.0,
-        coverage: bool = True) -> list[Series]:
+        coverage: bool = True) -> list[SliceStack]:
         """
-        Split the series into blocks that can each be treated as a single stack.
+        Split the slice stack into uniform blocks that can each be treated as a volume.
         A block holds slices on parallel planes with no large gap between neighbors,
         sorted by position along the block normal.
 
@@ -134,7 +134,7 @@ class Series(vx.SpatialImage):
                 in units of thickness. Otherwise it is the median slice distance.
 
         Returns:
-            list of Series: The series blocks.
+            list of SliceStack: The slice stack blocks.
         """
         return [self[:, block] for block in self.geometry.blocks(angle, gap, coverage)]
 
@@ -146,7 +146,7 @@ class Series(vx.SpatialImage):
         gap: float | None = 2.0,
         coverage: bool = True) -> torch.Tensor:
         """
-        Sample series features at a set of world-space points. Each block of
+        Sample slice stack features at a set of world-space points. Each block of
         slices (see `split`) is sampled as a volume, in which the slice coordinate
         of a point follows the positions of the two slices that bracket it. Points
         covered by multiple blocks take the mean across blocks, or the first block
@@ -221,8 +221,8 @@ class Series(vx.SpatialImage):
         gap: float | None = 2.0,
         coverage: bool = True) -> vx.Volume:
         """
-        Resample the series features into the geometry of a target volume.
-        See `sample` for how the slices are interpolated. A series whose slices
+        Resample the slice stack features into the geometry of a target volume.
+        See `sample` for how the slices are interpolated. A slice stack whose slices
         form a regular grid is resampled as a volume.
 
         Args:
@@ -262,7 +262,7 @@ class Series(vx.SpatialImage):
         gap: float | None = 2.0,
         coverage: bool = True) -> vx.Volume:
         """
-        Resample the series into a single volume that covers every slice. The
+        Resample the slice stack into a single volume that covers every slice. The
         volume grid is aligned with the largest block of slices (see `split`).
 
         Args:
@@ -270,7 +270,7 @@ class Series(vx.SpatialImage):
                 value or the 'min', 'median', or 'max' slice distance of the block.
             mode (str, optional): Interpolation mode, either 'linear' or 'nearest'.
             fill (float, optional): Value of voxels not covered by any slice.
-            preserve_tilt (bool, optional): If True, a tilted stack is kept as a
+            preserve_tilt (bool, optional): If True, a tilted block is kept as a
                 sheared volume instead of resampled onto an orthogonal grid.
             angle (float, optional): Maximum normal angle within a block.
             gap (float, optional): Maximum relative gap within a block.
@@ -291,7 +291,7 @@ class Series(vx.SpatialImage):
         gap: float | None = 2.0,
         coverage: bool = True) -> list[vx.Volume]:
         """
-        Split the series into blocks and resample each into its own volume.
+        Split the slice stack into blocks and resample each into its own volume.
         See `split` and `as_volume`.
 
         Args:
@@ -299,7 +299,7 @@ class Series(vx.SpatialImage):
                 value or the 'min', 'median', or 'max' slice distance of its block.
             mode (str, optional): Interpolation mode, either 'linear' or 'nearest'.
             fill (float, optional): Value of voxels not covered by any slice.
-            preserve_tilt (bool, optional): If True, a tilted stack is kept as a
+            preserve_tilt (bool, optional): If True, a tilted block is kept as a
                 sheared volume instead of resampled onto an orthogonal grid.
             angle (float, optional): Maximum normal angle within a block.
             gap (float, optional): Maximum relative gap within a block.
@@ -308,6 +308,6 @@ class Series(vx.SpatialImage):
         Returns:
             list of Volume: One volume per block.
         """
-        # every block is already a single stack
+        # every block is already uniform
         blocks = self.split(angle, gap, coverage)
         return [block.as_volume(spacing, mode, fill, preserve_tilt, angle=None, gap=None) for block in blocks]

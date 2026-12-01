@@ -1,3 +1,0 @@
-# SeriesGeometry
-
-::: voxel.SeriesGeometry

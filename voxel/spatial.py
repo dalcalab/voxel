@@ -11,19 +11,19 @@ import voxel as vx
 class SpatialImage:
     """
     Base class of multi-channel image data sampled on a regular in-plane lattice
-    with a world-space geometry, i.e. a `Volume` or `Series`. It implements the
+    with a world-space geometry, i.e. a `Volume` or `SliceStack`. It implements the
     tensor operations that do not depend on the geometry.
     """
 
     def __init__(self,
         tensor: torch.Tensor,
-        geometry: vx.VolumeGeometry | vx.SeriesGeometry | None = None,
+        geometry: vx.VolumeGeometry | vx.SliceStackGeometry | None = None,
         labels: vx.LabelLookup | None = None) -> None:
         """
         Args:
             tensor (Tensor): Image data tensor with three dimensions and an
                 optional leading channel dimension.
-            geometry (VolumeGeometry or SeriesGeometry, optional): Geometry
+            geometry (VolumeGeometry or SliceStackGeometry, optional): Geometry
                 matching the image type.
             labels (LabelLookup, optional): A lookup table annotating the integer
                 values of a label-mapped image with names and colors.
@@ -98,7 +98,7 @@ class SpatialImage:
 
     def new(self,
         tensor: torch.Tensor,
-        geometry: vx.VolumeGeometry | vx.SeriesGeometry | None = None,
+        geometry: vx.VolumeGeometry | vx.SliceStackGeometry | None = None,
         keep_labels: bool = True) -> SpatialImage:
         """
         Construct a new image instance with the provided features tensor, while
@@ -106,7 +106,7 @@ class SpatialImage:
 
         Args:
             tensor (Tensor): The new image tensor replacement.
-            geometry (VolumeGeometry or SeriesGeometry, optional): The new geometry. If None,
+            geometry (VolumeGeometry or SliceStackGeometry, optional): The new geometry. If None,
                 the current geometry will be propagated.
             keep_labels (bool, optional): Whether to propagate the current label
                 lookup table to the new image. Should be False for operations

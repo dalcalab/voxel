@@ -18,9 +18,9 @@ Core classes and I/O functions are available at the top level (`vx.Volume`, `vx.
 | --- | --- |
 | [Volume](classes/volume.md) | Multi-channel 3D image with a world-space geometry |
 | [VolumeGeometry](classes/volume-geometry.md) | Voxel-to-world transform of an image grid |
-| [Series](classes/series.md) | Multi-channel series of independently positioned image slices |
-| [SeriesGeometry](classes/series-geometry.md) | Slice-to-world transforms of an image series |
-| [SpatialImage](classes/spatial-image.md) | Base class of the tensor operations shared by volumes and series |
+| [SliceStack](classes/stack.md) | Multi-channel stack of independently positioned image slices |
+| [SliceStackGeometry](classes/stack-geometry.md) | Slice-to-world transforms of a slice stack |
+| [SpatialImage](classes/spatial-image.md) | Base class of the tensor operations shared by volumes and slice stacks |
 | [Orientation](classes/orientation.md) | Anatomical orientation of the voxel axes |
 | [AffineMatrix](classes/affine-matrix.md) | 4×4 transform for 3D coordinates |
 | [BoundingBox](classes/bounding-box.md) | Oriented 3D bounding box |

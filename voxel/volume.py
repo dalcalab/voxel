@@ -663,16 +663,16 @@ class Volume(vx.SpatialImage):
         moved = self.new(self.tensor, transform @ self.geometry)
         return moved if like is None else moved.resample_like(like, mode=mode, padding_mode=padding_mode)
 
-    def as_series(self, direction: int | None = None) -> vx.Series:
+    def as_slice_stack(self, direction: int | None = None) -> vx.SliceStack:
         """
-        Convert the volume to a series of slices without interpolation.
+        Convert the volume to a slice stack without interpolation.
 
         Args:
             direction (int, optional): Voxel dimension to slice along. Defaults
                 to the slice direction of the geometry.
 
         Returns:
-            Series: Series of shape $(C, N, X, Y)$.
+            SliceStack: Slice stack of shape $(C, N, X, Y)$.
         """
         direction = int(self.geometry.slice_direction if direction is None else direction)
         tensor = self.tensor.movedim(direction + 1, 1)
@@ -685,7 +685,7 @@ class Volume(vx.SpatialImage):
         matrices = matrix.repeat(tensor.shape[1], 1, 1)
         steps = torch.arange(tensor.shape[1], device=self.device).unsqueeze(1)
         matrices[:, :3, 3] += steps * matrix[:3, 2]
-        return vx.Series(tensor, vx.SeriesGeometry(tensor.shape[1:], matrices), self.labels)
+        return vx.SliceStack(tensor, vx.SliceStackGeometry(tensor.shape[1:], matrices), self.labels)
 
     def pool(self,
         scale: int = 2,

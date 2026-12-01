@@ -20,7 +20,7 @@ from .bounds import load_bounding_box
 from . import acquisition
 from .acquisition import VolumeGeometry
 from .acquisition import AcquisitionGeometry
-from .acquisition import SeriesGeometry
+from .acquisition import SliceStackGeometry
 from .acquisition import Orientation
 from .acquisition import cast_orientation
 from .acquisition import cast_volume_geometry
@@ -39,8 +39,8 @@ from . import volume
 from .volume import Volume
 from .volume import volumes_equal
 
-from . import series
-from .series import Series
+from . import stack
+from .stack import SliceStack
 
 from . import resampling
 
@@ -69,9 +69,9 @@ from . import io
 from .io.volume import load_volume
 from .io.volume import save_volume
 from .io.volume import load_geometry
-from .io.series import load_series
-from .io.series import load_series_geometry
-from .io.series import save_series
+from .io.stack import load_slice_stack
+from .io.stack import load_slice_stack_geometry
+from .io.stack import save_slice_stack
 from .io.mesh import load_mesh
 from .io.mesh import save_mesh
 from .io.transform import load_transform
