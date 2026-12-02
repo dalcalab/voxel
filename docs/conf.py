@@ -71,7 +71,6 @@ html_theme_options = {
     'footer_end': [],
     'pygments_light_style': 'default',
     'pygments_dark_style': 'default',
-    'analytics': {'google_analytics_id': 'G-QDT3X14ECB'},
 }
 
 
