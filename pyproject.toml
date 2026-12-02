@@ -27,7 +27,7 @@ test = ['pytest', 'nibabel', 'scipy']
 [project.urls]
 Homepage = 'https://voxel.voxpack.io/'
 Documentation = 'https://voxel.voxpack.io/'
-Repository = 'https://github.com/dalcalab/voxel'
+Repository = 'https://github.com/ahoopes/voxel'
 
 [build-system]
 requires = ['setuptools']

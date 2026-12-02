@@ -14,7 +14,7 @@ The library provides data structures and torch-like operations spanning 3D image
 pip install voxel
 ```
 
-Voxel is [open source](https://github.com/dalcalab/voxel), and pull requests and bug reports are welcome.
+Voxel is [open source](https://github.com/ahoopes/voxel), and pull requests and bug reports are welcome.
 
 ## Citation
 

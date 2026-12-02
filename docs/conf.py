@@ -58,7 +58,7 @@ html_theme_options = {
         'image_dark': '_static/logo-dark.svg',
     },
     'icon_links': [
-        {'name': 'GitHub', 'url': 'https://github.com/dalcalab/voxel', 'icon': 'fa-brands fa-github'},
+        {'name': 'GitHub', 'url': 'https://github.com/ahoopes/voxel', 'icon': 'fa-brands fa-github'},
     ],
     'navbar_align': 'left',
     'navbar_center': [],
