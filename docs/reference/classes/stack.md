@@ -1,5 +1,7 @@
 # SliceStack
 
-::: voxel.SliceStack
-    options:
-      inherited_members: true
+```{eval-rst}
+.. autoclass:: voxel.SliceStack
+   :members:
+   :inherited-members:
+```

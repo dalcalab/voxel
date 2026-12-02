@@ -1,5 +1,13 @@
-::: voxel.labels.recode
+# labels
 
-::: voxel.labels.onehot
+```{eval-rst}
+.. autofunction:: voxel.labels.recode
+```
 
-::: voxel.labels.collapse
+```{eval-rst}
+.. autofunction:: voxel.labels.onehot
+```
+
+```{eval-rst}
+.. autofunction:: voxel.labels.collapse
+```

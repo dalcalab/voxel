@@ -18,15 +18,15 @@ dynamic = ['version']
 dependencies = [
     'numpy',
     'torch >= 1.12',
-    'monocle-viewer',
+    'monocle-viewer >= 0.3.0',
 ]
 
 [project.optional-dependencies]
 test = ['pytest', 'nibabel', 'scipy']
 
 [project.urls]
-Homepage = 'https://ahoopes.github.io/voxel/'
-Documentation = 'https://ahoopes.github.io/voxel/'
+Homepage = 'https://voxel.voxpack.io/'
+Documentation = 'https://voxel.voxpack.io/'
 Repository = 'https://github.com/dalcalab/voxel'
 
 [build-system]

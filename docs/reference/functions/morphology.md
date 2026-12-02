@@ -1,13 +1,29 @@
-::: voxel.morphology.dilate
+# morphology
 
-::: voxel.morphology.erode
+```{eval-rst}
+.. autofunction:: voxel.morphology.dilate
+```
 
-::: voxel.morphology.close
+```{eval-rst}
+.. autofunction:: voxel.morphology.erode
+```
 
-::: voxel.morphology.open
+```{eval-rst}
+.. autofunction:: voxel.morphology.close
+```
 
-::: voxel.morphology.connected_components
+```{eval-rst}
+.. autofunction:: voxel.morphology.open
+```
 
-::: voxel.morphology.flood_fill
+```{eval-rst}
+.. autofunction:: voxel.morphology.connected_components
+```
 
-::: voxel.morphology.fill_holes
+```{eval-rst}
+.. autofunction:: voxel.morphology.flood_fill
+```
+
+```{eval-rst}
+.. autofunction:: voxel.morphology.fill_holes
+```

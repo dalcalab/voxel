@@ -1,10 +1,12 @@
 ---
-description: Load, resample, crop, and reorient 3D medical images (MRI, CT, NIfTI) as PyTorch tensors, with acquisition geometry that keeps every voxel anchored in world coordinates.
+myst:
+  html_meta:
+    description: "Load, resample, crop, and reorient 3D medical images (MRI, CT, NIfTI) as PyTorch tensors, with acquisition geometry that keeps every voxel anchored in world coordinates."
 ---
 
 # Volumes & Geometry
 
-A [`Volume`](reference/classes/volume.md) is the core representation of volumetric imaging data, such as MR and CT images. It pairs a multi-channel 3D image tensor with an [`VolumeGeometry`](reference/classes/volume-geometry.md) that anchors the voxel grid in world coordinates, the physical space of the scanner. As operations like resampling, reshaping, and cropping are applied to a volume, the geometry is updated in step, so the image always stays correctly placed in world space.
+A [`Volume`](../reference/classes/volume.md) is the core representation of volumetric imaging data, such as MR and CT images. It pairs a multi-channel 3D image tensor with an [`VolumeGeometry`](../reference/classes/volume-geometry.md) that anchors the voxel grid in world coordinates, the physical space of the scanner. As operations like resampling, reshaping, and cropping are applied to a volume, the geometry is updated in step, so the image always stays correctly placed in world space.
 
 ## The Volume object
 
@@ -38,7 +40,7 @@ Beyond geometry handling, volumes are duck-typed like torch tensors, supporting 
 
 ## Acquisition geometry
 
-Volumes carry an [`VolumeGeometry`](reference/classes/volume-geometry.md) that comprises, at its core, a 4×4 voxel-to-world [affine](transforms.md#affine-matrices) paired with the spatial grid shape it describes. From this it derives the physical layout of the acquisition.
+Volumes carry an [`VolumeGeometry`](../reference/classes/volume-geometry.md) that comprises, at its core, a 4×4 voxel-to-world [affine](transforms.md#affine-matrices) paired with the spatial grid shape it describes. From this it derives the physical layout of the acquisition.
 
 ```python
 geom = vol.geometry
@@ -50,7 +52,7 @@ geom.fov            # field of view extent in mm
 geom.is_isotropic() # True if spacing is uniform
 ```
 
-An [`Orientation`](reference/classes/orientation.md) describes how the stored voxel data is laid out relative to the anatomy of the subject. The world frame follows the RAS convention, in which $x$ points to the subject's right (R), $y$ anterior (A), and $z$ superior (S), so a three-character string like `'RAS'` names the anatomical direction that each grid axis traverses.
+An [`Orientation`](../reference/classes/orientation.md) describes how the stored voxel data is laid out relative to the anatomy of the subject. The world frame follows the RAS convention, in which $x$ points to the subject's right (R), $y$ anterior (A), and $z$ superior (S), so a three-character string like `'RAS'` names the anatomical direction that each grid axis traverses.
 
 The acquisition geometry therefore defines the relationship between two coordinate systems. *Voxel space* is the image grid, integer indices $(i, j, k)$ into the data tensor. *World space* is the physical space of the scanner, continuous $(x, y, z)$ coordinates, typically in millimeters. The affine encodes where the image sits in physical space, the spacing between grid points, and how its axes are oriented. 3D coordinates move between the frames through the geometry or its inverse.
 
@@ -59,7 +61,7 @@ world_coords = vol.geometry.map(voxel_coords)
 voxel_coords = vol.geometry.inverse().map(world_coords)
 ```
 
-Many operations can be parameterized in either voxel or world units through a [`Space`](reference/classes/space.md) argument, so smoothing sigmas, padding margins, and distances can be given in physical units that are invariant to the underlying voxel resolution.
+Many operations can be parameterized in either voxel or world units through a [`Space`](../reference/classes/space.md) argument, so smoothing sigmas, padding margins, and distances can be given in physical units that are invariant to the underlying voxel resolution.
 
 ## Resampling and reorientation
 

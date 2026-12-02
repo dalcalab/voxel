@@ -1,1 +1,5 @@
-::: voxel.snapshot
+# snapshots
+
+```{eval-rst}
+.. autofunction:: voxel.snapshot
+```

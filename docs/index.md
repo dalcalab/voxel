@@ -1,5 +1,7 @@
 ---
-description: Voxel is an open-source PyTorch framework for volumetric medical imaging, with GPU-accelerated, differentiable tools for MRI and CT volumes, resampling, registration, segmentation, meshes, and medical image I/O.
+myst:
+  html_meta:
+    description: "Voxel is an open-source PyTorch framework for volumetric medical imaging, with GPU-accelerated, differentiable tools for MRI and CT volumes, resampling, registration, segmentation, meshes, and medical image I/O."
 ---
 
 # Voxel
@@ -20,3 +22,23 @@ If voxel is useful in your work, please cite the publication it was originally d
 
 > [VoxelPrompt: A Vision Agent for End-to-End Medical Image Analysis](https://arxiv.org/abs/2410.08397)<br>
 > Andrew Hoopes, Neel Dey, Victor Ion Butoi, John V. Guttag, Adrian V. Dalca
+
+```{toctree}
+:hidden:
+:caption: User Guide
+
+guide/volumes
+guide/labels
+guide/transforms
+guide/meshes
+guide/visualization
+```
+
+```{toctree}
+:hidden:
+:caption: API Reference
+
+Overview <reference/index>
+reference/classes/index
+reference/functions/index
+```

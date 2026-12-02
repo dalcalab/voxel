@@ -1,29 +1,61 @@
-::: voxel.load_volume
+# io
 
-::: voxel.save_volume
+```{eval-rst}
+.. autofunction:: voxel.load_volume
+```
 
-::: voxel.load_geometry
+```{eval-rst}
+.. autofunction:: voxel.save_volume
+```
 
-::: voxel.load_slice_stack
+```{eval-rst}
+.. autofunction:: voxel.load_geometry
+```
 
-::: voxel.save_slice_stack
+```{eval-rst}
+.. autofunction:: voxel.load_slice_stack
+```
 
-::: voxel.load_slice_stack_geometry
+```{eval-rst}
+.. autofunction:: voxel.save_slice_stack
+```
 
-::: voxel.load_mesh
+```{eval-rst}
+.. autofunction:: voxel.load_slice_stack_geometry
+```
 
-::: voxel.save_mesh
+```{eval-rst}
+.. autofunction:: voxel.load_mesh
+```
 
-::: voxel.load_transform
+```{eval-rst}
+.. autofunction:: voxel.save_mesh
+```
 
-::: voxel.save_transform
+```{eval-rst}
+.. autofunction:: voxel.load_transform
+```
 
-::: voxel.load_affine
+```{eval-rst}
+.. autofunction:: voxel.save_transform
+```
 
-::: voxel.save_affine
+```{eval-rst}
+.. autofunction:: voxel.load_affine
+```
 
-::: voxel.load_bounding_box
+```{eval-rst}
+.. autofunction:: voxel.save_affine
+```
 
-::: voxel.load_labels
+```{eval-rst}
+.. autofunction:: voxel.load_bounding_box
+```
 
-::: voxel.save_labels
+```{eval-rst}
+.. autofunction:: voxel.load_labels
+```
+
+```{eval-rst}
+.. autofunction:: voxel.save_labels
+```

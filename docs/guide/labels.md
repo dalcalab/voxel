@@ -1,14 +1,16 @@
 ---
-description: Work with segmentation label maps in PyTorch — lookup tables that pair label values with names and display colors and follow the volume through its operations.
+myst:
+  html_meta:
+    description: "Work with segmentation label maps in PyTorch — lookup tables that pair label values with names and display colors and follow the volume through its operations."
 ---
 
 # Label Maps
 
-Label maps, or segmentations, are volumes of integer label values. A [`LabelLookup`](reference/classes/label-lookup.md) annotates those values with names and display colors and travels with the volume through its operations.
+Label maps, or segmentations, are volumes of integer label values. A [`LabelLookup`](../reference/classes/label-lookup.md) annotates those values with names and display colors and travels with the volume through its operations.
 
 ## Lookup tables
 
-A `LabelLookup` is an ordered dict mapping integer values to [`Label`](reference/classes/label.md) entries, each a name with an optional RGB color. Assignments accept a name, a `(name, color)` pair, or a `Label`.
+A `LabelLookup` is an ordered dict mapping integer values to [`Label`](../reference/classes/label.md) entries, each a name with an optional RGB color. Assignments accept a name, a `(name, color)` pair, or a `Label`.
 
 ```python
 import voxel as vx

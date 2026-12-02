@@ -1,5 +1,7 @@
 ---
-description: Visualize 3D medical images, segmentations, and meshes in Python — an interactive browser-based viewer plus 2D snapshot rendering for quick checks and figures.
+myst:
+  html_meta:
+    description: "Visualize 3D medical images, segmentations, and meshes in Python — an interactive browser-based viewer plus 2D snapshot rendering for quick checks and figures."
 ---
 
 # Visualization

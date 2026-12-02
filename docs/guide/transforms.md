@@ -1,5 +1,7 @@
 ---
-description: Apply affine matrices and dense nonlinear deformations to medical images, meshes, and 3D coordinates in PyTorch — differentiable spatial transforms for image registration.
+myst:
+  html_meta:
+    description: "Apply affine matrices and dense nonlinear deformations to medical images, meshes, and 3D coordinates in PyTorch — differentiable spatial transforms for image registration."
 ---
 
 # Transforms
@@ -8,7 +10,7 @@ Voxel provides representations for both linear (or affine) matrix transforms and
 
 ## Affine matrices
 
-An [`AffineMatrix`](reference/classes/affine-matrix.md) is a 4×4 transform for 3D coordinates with no assumptions about what it maps between. Compose with `@`, invert with `inverse`, and apply to $(..., 3)$ coordinates with `map`.
+An [`AffineMatrix`](../reference/classes/affine-matrix.md) is a 4×4 transform for 3D coordinates with no assumptions about what it maps between. Compose with `@`, invert with `inverse`, and apply to $(..., 3)$ coordinates with `map`.
 
 ```python
 import voxel as vx

@@ -1,0 +1,11 @@
+# sphinx toolchain
+sphinx==9.2.0
+pydata-sphinx-theme==0.24.0
+myst-parser==5.2.0
+sphinx-copybutton==0.5.2
+
+# voxel dependencies, with cpu-only torch
+--extra-index-url https://download.pytorch.org/whl/cpu
+numpy
+torch
+monocle-viewer

@@ -1,5 +1,13 @@
-::: voxel.volume.stack
+# volume
 
-::: voxel.volume.volume_grid
+```{eval-rst}
+.. autofunction:: voxel.volume.stack
+```
 
-::: voxel.volumes_equal
+```{eval-rst}
+.. autofunction:: voxel.volume.volume_grid
+```
+
+```{eval-rst}
+.. autofunction:: voxel.volumes_equal
+```

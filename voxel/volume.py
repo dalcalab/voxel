@@ -504,7 +504,7 @@ class Volume(vx.SpatialImage):
         Resample voxel features to a new voxel grid spacing.
 
         Args:
-            spacing (float |Tensor): Target voxel spacing. An isotropic target
+            spacing (float | Tensor): Target voxel spacing. An isotropic target
                 is assumed if a scalar is provided.
             *components (float): Additional components of `spacing`, allowing values to
                 be passed as separate positional arguments, e.g. `resample(1, 1, 2)`.

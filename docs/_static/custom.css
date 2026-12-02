@@ -1,0 +1,310 @@
+/* voxel styling for pydata-sphinx-theme */
+
+/* base font size and scrollbar gutter */
+html {
+  font-size: 87.5%;
+  scrollbar-gutter: stable;
+}
+
+/* logo size */
+.navbar-brand img {
+  height: 1.75rem;
+}
+
+/* left sidebar width */
+@media (min-width: 960px) {
+  .bd-sidebar-primary {
+    --pst-sidebar-primary-width: 16%;
+  }
+}
+
+/* linked code and signature names */
+a code,
+.sig-name {
+  color: var(--pst-color-inline-code-links);
+}
+
+/* dropdown menus */
+html[data-theme] .dropdown-menu {
+  --bs-dropdown-bg: var(--pst-color-surface);
+  --bs-dropdown-color: var(--pst-color-text-base);
+  --bs-dropdown-border-color: var(--pst-color-border);
+  --bs-dropdown-link-color: var(--pst-color-text-base);
+  --bs-dropdown-link-hover-color: var(--pst-color-primary);
+  --bs-dropdown-link-hover-bg: transparent;
+  --bs-dropdown-link-active-color: var(--pst-color-primary);
+  --bs-dropdown-link-active-bg: transparent;
+}
+
+/* search box */
+.search-button-field,
+.search-button-field kbd {
+  border: none;
+  box-shadow: none;
+}
+.search-button-field {
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.25rem;
+}
+.search-button__kbd-shortcut,
+.search-button-field .search-button__kbd-shortcut kbd {
+  font-size: 0.75rem;
+}
+
+/* header */
+:root {
+  --pst-header-height: 3rem;
+}
+.bd-header {
+  background-color: var(--voxel-header-bg) !important;
+  border-bottom: 1px solid var(--voxel-header-border);
+  box-shadow: none;
+}
+.bd-header .bd-header__inner {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* links */
+a,
+a:hover,
+.nav-link:hover,
+.navbar-brand:hover,
+ul.navbar-nav li a:hover,
+ul.bd-breadcrumbs li.breadcrumb-item a:hover,
+nav.bd-links li > a:hover,
+.toc-entry a.nav-link:hover {
+  text-decoration: none;
+}
+
+/* header items */
+.navbar-header-items {
+  justify-content: flex-end;
+}
+
+/* sidebar links */
+nav.bd-links .current > a {
+  box-shadow: none;
+}
+nav.bd-links li.toctree-l1 > a {
+  padding-left: 0;
+}
+
+/* content column on pages without a toc */
+@media (min-width: 1200px) {
+  .bd-main .bd-content:not(:has(.bd-sidebar-secondary)) {
+    justify-content: flex-start;
+    padding-right: var(--pst-sidebar-secondary);
+  }
+}
+
+/* left sidebar border */
+.bd-sidebar-primary {
+  border-right: none;
+}
+
+/* sidebar expand chevrons */
+nav.bd-links li.has-children {
+  display: flow-root;
+}
+nav.bd-links li.has-children > a.reference {
+  float: left;
+  margin-right: 0;
+}
+nav.bd-links li.has-children > details > summary {
+  display: inline-flex;
+}
+nav.bd-links li.has-children > details > summary .toctree-toggle {
+  position: static;
+  width: 1.5rem;
+  height: calc(1.65em + 0.5rem);
+  margin-left: 0.25rem;
+}
+nav.bd-links li.has-children > details > ul {
+  clear: left;
+}
+
+/* footer */
+.bd-footer {
+  font-size: 0.8rem;
+}
+.bd-footer,
+.bd-footer a {
+  color: color-mix(in srgb, var(--pst-color-text-muted) 55%, var(--pst-color-background));
+}
+
+/* code block wrapper */
+html[data-theme] div.highlight {
+  background: none;
+}
+
+/* borderless boxes */
+pre,
+code.literal,
+.admonition,
+div.admonition,
+div.literal-block-wrapper {
+  border: none;
+}
+
+/* tables */
+.bd-article table.table {
+  --pst-color-table-heading-bg: transparent;
+  --pst-color-table-row-zebra-low-bg: transparent;
+  --pst-color-table-row-zebra-high-bg: transparent;
+  --pst-color-table-row-hover-bg: transparent;
+  margin-left: 0;
+  border: 1px solid var(--pst-color-border);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 0.25rem;
+}
+.bd-article table.table > :not(caption) > * > * {
+  padding: 0.6em 1em;
+  border: none;
+  box-shadow: none;
+}
+.bd-article table.table tbody td {
+  border-top: 1px solid var(--pst-color-border);
+}
+.bd-article table.table thead th {
+  font-weight: 600;
+}
+
+/* block quotes */
+blockquote {
+  background: none;
+}
+
+/* scrollbars */
+:root {
+  --voxel-scrollbar: color-mix(in srgb, var(--pst-color-primary) 40%, var(--pst-color-background));
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--voxel-scrollbar);
+  border-radius: 3px;
+}
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--voxel-scrollbar) transparent;
+  }
+}
+
+/* light mode colors */
+html[data-theme='light'] {
+  --pst-color-primary: #c15f3c;
+  --pst-color-secondary: #d97757;
+  --pst-color-accent: #d97757;
+  --pst-color-link: #c15f3c;
+  --pst-color-link-hover: #d97757;
+  --pst-color-link-higher-contrast: #c15f3c;
+  --pst-color-background: #faf9f5;
+  --pst-color-on-background: #faf9f5;
+  --pst-color-surface: #f1efe9;
+  --pst-color-on-surface: #1a1915;
+  --pst-color-text-base: #1a1915;
+  --pst-color-text-muted: #5e5d59;
+  --pst-color-border: #e4e1d8;
+  --pst-color-inline-code: #3d3b36;
+  --pst-color-inline-code-links: #c15f3c;
+  --pst-color-primary-bg: #f3e3d8;
+  --voxel-header-bg: #faf9f5;
+  --voxel-header-border: rgba(0, 0, 0, 0.07);
+  --pst-color-secondary-bg: #f3e3d8;
+  --pst-color-accent-bg: #f3e3d8;
+  --pst-color-info: #c15f3c;
+  --pst-color-info-bg: #f3e3d8;
+  --pst-color-border-muted: #ece9e1;
+  --pst-color-blockquote-notch: #d6d2c7;
+  --pst-color-table-inner-border: #e4e1d8;
+  --pst-color-target: #f3e3d8;
+  --pst-color-shadow: transparent;
+  --voxel-hl-accent: color-mix(in srgb, var(--pst-color-primary) 80%, var(--pst-color-background));
+  --voxel-hl-comment: #8f8c84;
+}
+
+/* dark mode colors */
+html[data-theme='dark'] {
+  --pst-color-primary: #e08b68;
+  --pst-color-secondary: #e08b68;
+  --pst-color-accent: #e08b68;
+  --pst-color-link: #e08b68;
+  --pst-color-link-hover: #eba584;
+  --pst-color-link-higher-contrast: #e08b68;
+  --pst-color-background: #1f1e1b;
+  --pst-color-on-background: #1f1e1b;
+  --pst-color-surface: #2a2925;
+  --pst-color-on-surface: #e8e6df;
+  --pst-color-text-base: #e8e6df;
+  --pst-color-text-muted: #a3a19a;
+  --pst-color-border: #3a3833;
+  --pst-color-inline-code: #cfccc4;
+  --pst-color-inline-code-links: #e08b68;
+  --pst-color-primary-bg: #3a2c24;
+  --voxel-header-bg: #1a1814;
+  --voxel-header-border: rgba(233, 231, 226, 0.12);
+  --pst-color-secondary-bg: #3a2c24;
+  --pst-color-accent-bg: #3a2c24;
+  --pst-color-info: #e08b68;
+  --pst-color-info-bg: #3a2c24;
+  --pst-color-border-muted: #2f2e2a;
+  --pst-color-blockquote-notch: #5a5750;
+  --pst-color-table-inner-border: #3a3833;
+  --pst-color-target: #3a2c24;
+  --pst-color-shadow: transparent;
+  --voxel-hl-accent: color-mix(in srgb, var(--pst-color-primary) 70%, var(--pst-color-text-base));
+  --voxel-hl-comment: #8a877f;
+}
+
+/* syntax colors */
+html[data-theme] .highlight [class] {
+  color: var(--pst-color-text-base);
+  font-weight: 400;
+  font-style: normal;
+}
+html[data-theme] .highlight :is(.k, .kn, .kd, .kr, .kp, .kc, .ow, .bp, .m, .mi, .mf, .nb, .nf, .nc, .nd, .s, .s1, .s2, .sa, .sd, .si) {
+  color: var(--voxel-hl-accent);
+}
+html[data-theme] .highlight :is(.c, .c1, .cm) {
+  color: var(--voxel-hl-comment);
+}
+
+/* api member bodies */
+.bd-article dl.py > dd {
+  margin-left: 0;
+}
+.bd-article dl.py:not(.class) > dd {
+  padding-left: 1.2em;
+  border-left: 2px solid var(--pst-color-border);
+}
+
+/* api section labels */
+.bd-article dl.field-list > dt[class] {
+  background: none;
+  padding-left: 0;
+}
+
+/* api parameter names and types */
+dl.field-list > dd li > p > strong:first-child {
+  padding: 0.1rem 0.3rem;
+  font-family: var(--pst-font-family-monospace);
+  font-size: 0.875em;
+  background-color: var(--pst-color-surface);
+  border-radius: 0.25rem;
+}
+dl.field-list > dd li > p > strong:first-child ~ em,
+dl.field-list > dd li > p > strong:first-child ~ a > em,
+dl.field-list > dd > p > em:first-child,
+dl.field-list > dd > p > a:first-child > em {
+  font-family: var(--pst-font-family-monospace);
+  font-size: 0.875em;
+  font-style: normal;
+}

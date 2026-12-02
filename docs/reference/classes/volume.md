@@ -1,5 +1,7 @@
 # Volume
 
-::: voxel.Volume
-    options:
-      inherited_members: true
+```{eval-rst}
+.. autoclass:: voxel.Volume
+   :members:
+   :inherited-members:
+```

@@ -1,5 +1,13 @@
-::: voxel.bounds.obbox
+# bounds
 
-::: voxel.bounds.obbox_pca
+```{eval-rst}
+.. autofunction:: voxel.bounds.obbox
+```
 
-::: voxel.bounds.obbox_fine_tune
+```{eval-rst}
+.. autofunction:: voxel.bounds.obbox_pca
+```
+
+```{eval-rst}
+.. autofunction:: voxel.bounds.obbox_fine_tune
+```
